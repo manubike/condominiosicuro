@@ -1,0 +1,4388 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Guardia Mandorlo &amp; Casaccia v6.0 UX — Sicurezza Perimetrale Bibbona (LI)</title>
+  <meta name="theme-color" content="#090d14" />
+
+  <!-- Leaflet CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+
+  <style>
+    :root {
+      --bg-app: #090d14;
+      --bg-panel: #101724;
+      --bg-card: #151f30;
+      --bg-card-hover: #1b283e;
+      --bg-input: #0c121d;
+      --border: #24334d;
+      --border-strong: #344a6e;
+      --text-main: #edf2f7;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --mandorlo: #38bdf8;
+      --casaccia: #f59e0b;
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.16);
+      --warn: #f59e0b;
+      --ok: #22c55e;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      min-height: 100vh;
+      overflow-x: hidden;
+      width: 100%;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .app-hidden {
+      display: none !important;
+    }
+
+    /* Login Overlay (z-index: 1500) */
+    .login-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1500;
+      background: radial-gradient(circle at top, #131d31 0%, #090d14 70%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 22px 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .login-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .login-title {
+      font-size: 17px;
+      font-weight: 800;
+      margin: 0;
+      color: var(--text-main);
+    }
+
+    .login-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .password-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .password-wrap input {
+      padding-right: 76px;
+    }
+
+    .pwd-toggle-btn {
+      position: absolute;
+      right: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .pwd-toggle-btn:hover {
+      color: var(--text-main);
+      border-color: var(--accent);
+    }
+
+    .login-error {
+      display: none;
+      background: var(--danger-soft);
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      color: #fecaca;
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .login-error.show {
+      display: block;
+    }
+
+    .login-hint {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--text-dim);
+      text-align: center;
+    }
+
+    /* Internal Modals (z-index: 1200) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      background: rgba(5, 8, 14, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 420px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    /* Top Bar (z-index: 900) */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 900;
+      background: rgba(9, 13, 20, 0.95);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 10px var(--ok);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge-version {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .sector-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .sector-status-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot-ok { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+    .dot-warn { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
+    .dot-danger { width: 7px; height: 7px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .user-session-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 5px 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      max-width: 100%;
+    }
+
+    .role-badge {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    .role-gestore {
+      background: rgba(56, 189, 248, 0.2);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+    }
+
+    .role-utente {
+      background: rgba(34, 197, 94, 0.18);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.4);
+    }
+
+    .pill-select, .btn {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+      max-width: 100%;
+    }
+
+    .pill-select:hover, .btn:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn-accent {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+    }
+
+    .btn-danger-soft {
+      background: var(--danger-soft);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+
+    /* Panic 2s Hold Button */
+    .alarm-hold-btn {
+      position: relative;
+      overflow: hidden;
+      background: #3b0d12;
+      border: 1px solid rgba(239, 68, 68, 0.7);
+      color: #fecaca;
+      border-radius: var(--radius-sm);
+      padding: 8px 13px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      user-select: none;
+      touch-action: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 184px;
+      justify-content: center;
+    }
+
+    .alarm-hold-btn .hold-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      background: rgba(239, 68, 68, 0.55);
+      pointer-events: none;
+    }
+
+    .alarm-hold-btn .hold-label {
+      position: relative;
+      z-index: 2;
+    }
+
+    .alarm-banner {
+      display: none;
+      background: #450a0a;
+      border-bottom: 1px solid #ef4444;
+      color: #fee2e2;
+      padding: 9px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .alarm-banner.active {
+      display: flex;
+    }
+
+    /* Navigation Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding: 10px 14px 0;
+      max-width: 1480px;
+      margin: 0 auto;
+    }
+
+    .tabs.has-admin {
+      grid-template-columns: repeat(5, 1fr);
+    }
+
+    .tab-btn {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: var(--radius-md);
+      padding: 10px 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-main);
+      border-color: var(--border-strong);
+    }
+
+    .tab-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #e0f2fe;
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.25);
+    }
+
+    .tab-btn.tab-admin {
+      border-color: rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 12px 14px 36px;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* Map & Split Layout */
+    .map-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 9px 12px;
+      margin-bottom: 10px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toolbar-label {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .grid-map-layout {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+
+    @media (max-width: 1020px) {
+      .grid-map-layout {
+        grid-template-columns: 1fr;
+      }
+      .tabs,
+      .tabs.has-admin {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .tabs.has-admin .tab-btn:last-child {
+        grid-column: 1 / -1;
+      }
+    }
+
+    .map-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    #map {
+      width: 100%;
+      height: 540px;
+      background: #0b1320;
+      z-index: 1;
+    }
+
+    @media (max-width: 640px) {
+      #map {
+        height: 410px;
+      }
+      .topbar {
+        padding: 8px 10px;
+      }
+      .container {
+        padding: 10px 10px 32px;
+      }
+      .tabs {
+        padding: 8px 10px 0;
+      }
+      .alarm-hold-btn {
+        min-width: 156px;
+        padding: 7px 10px;
+      }
+    }
+
+    .map-footer {
+      padding: 9px 12px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-card);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    /* Cards & Forms */
+    .side-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 13px 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin: 0;
+    }
+
+    .card-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    @media (max-width: 560px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+
+    .field label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="date"],
+    input[type="datetime-local"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--bg-input);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 58px;
+    }
+
+    /* Compass 8-way grid */
+    .compass-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+
+    .compass-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      margin-bottom: 8px;
+      color: var(--text-muted);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .compass-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      max-width: 248px;
+      margin: 0 auto 8px;
+    }
+
+    .dir-btn {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: var(--radius-sm);
+      padding: 7px 4px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .dir-btn:hover {
+      border-color: var(--accent);
+      background: var(--bg-card-hover);
+    }
+
+    .dir-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #bae6fd;
+    }
+
+    .dir-center-pill {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10.5px;
+      color: var(--text-dim);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-sm);
+      padding: 4px;
+      text-align: center;
+    }
+
+    .shortcuts-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip-btn {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 999px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chip-btn:hover, .chip-btn.active {
+      color: #e0f2fe;
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: #0284c7;
+      border: 1px solid #38bdf8;
+      color: #ffffff;
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover {
+      background: #0369a1;
+    }
+
+    /* Report List */
+    .report-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 460px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .report-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--radius-md);
+      padding: 9px 11px;
+    }
+
+    .report-item.critico {
+      border-left-color: var(--danger);
+    }
+
+    .report-item.attenzione {
+      border-left-color: var(--warn);
+    }
+
+    .report-item.archived {
+      opacity: 0.78;
+      border-style: dashed;
+    }
+
+    .report-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+
+    .report-title {
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .report-meta {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .ack-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 7px;
+    }
+
+    .ack-btn {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .ack-btn:hover {
+      color: var(--text-main);
+      border-color: var(--accent);
+    }
+
+    .report-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 7px;
+      flex-wrap: wrap;
+    }
+
+    .mini-btn {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .mini-btn:hover {
+      color: var(--text-main);
+      border-color: var(--border-strong);
+    }
+
+    .mini-btn.active {
+      border-color: var(--accent);
+      color: #e0f2fe;
+      background: var(--accent-soft);
+    }
+
+    .mini-btn-accent {
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    .mini-btn-danger {
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.12);
+    }
+
+    /* Secondary Tabs Grid */
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 12px;
+    }
+
+    .list-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .info-row {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.15);
+      color: var(--text-main);
+    }
+
+    .tag-ok {
+      background: rgba(34, 197, 94, 0.16);
+      color: #86efac;
+    }
+
+    .tag-warn {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fcd34d;
+    }
+
+    .tag-danger {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+    }
+
+    .tag-accent {
+      background: rgba(56, 189, 248, 0.18);
+      color: #7dd3fc;
+    }
+
+    .report-box-pre {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      font-size: 11.5px;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      max-height: 220px;
+      overflow-y: auto;
+      margin-top: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .generated-pwd-box {
+      display: none;
+      margin-top: 6px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      color: #bbf7d0;
+      font-size: 12px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .generated-pwd-box.show {
+      display: flex;
+    }
+
+    /* Toast (z-index: 2000) */
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #38bdf8;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 12.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 2000;
+      box-shadow: var(--shadow);
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  
+    /* =========================================================================
+       UX ACCESSIBILE & MIGLIORIE VISIVE ADDITIVE (v6.0 UX)
+       ========================================================================= */
+    :root {
+      --ux-font-base: 15.5px;
+      --ux-touch-min: 44px;
+    }
+
+    body {
+      font-size: var(--ux-font-base);
+      line-height: 1.52;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="date"],
+    input[type="datetime-local"],
+    select,
+    textarea {
+      min-height: var(--ux-touch-min);
+      font-size: 15px;
+      padding: 10px 12px;
+    }
+
+    .btn, .pill-select, .btn-primary, .tab-btn {
+      min-height: var(--ux-touch-min);
+      font-size: 13.5px;
+    }
+
+    /* Status Hero Strip ("Stato del Quartiere in 3 secondi") */
+    .ux-status-strip {
+      max-width: 1480px;
+      margin: 10px auto 0;
+      padding: 0 14px;
+    }
+
+    .ux-status-card {
+      background: linear-gradient(135deg, #10192b 0%, #142138 100%);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .ux-status-main {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1 1 280px;
+    }
+
+    .ux-status-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 800;
+      background: rgba(34, 197, 94, 0.16);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      color: #86efac;
+      flex-shrink: 0;
+    }
+
+    .ux-status-icon.warn {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(245, 158, 11, 0.5);
+      color: #fcd34d;
+    }
+
+    .ux-status-icon.danger {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: rgba(239, 68, 68, 0.65);
+      color: #fca5a5;
+    }
+
+    .ux-status-headline {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .ux-status-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .ux-kpi-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .ux-kpi-pill {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .ux-kpi-pill strong {
+      color: var(--text-main);
+      font-size: 14px;
+    }
+
+    /* Guida Rapida 30 Secondi */
+    .ux-guide-drawer {
+      max-width: 1480px;
+      margin: 8px auto 0;
+      padding: 0 14px;
+    }
+
+    .ux-guide-box {
+      background: #111b2e;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: var(--radius-lg);
+      padding: 13px 16px;
+    }
+
+    .ux-guide-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .ux-guide-step {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+
+    .ux-step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #090d14;
+      font-weight: 800;
+      font-size: 12px;
+      margin-right: 6px;
+    }
+
+    /* Cassetto Strumenti & Backup ordinato */
+    .ux-tools-drawer {
+      max-width: 1480px;
+      margin: 8px auto 0;
+      padding: 0 14px;
+    }
+
+    .ux-tools-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* Pulsanti Segnalazione Lampo 1-Tap */
+    .ux-quick-presets {
+      background: rgba(56, 189, 248, 0.07);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+
+    .ux-presets-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #bae6fd;
+      margin-bottom: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .ux-presets-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+    }
+
+    @media (max-width: 480px) {
+      .ux-presets-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .ux-preset-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      color: var(--text-main);
+      border-radius: 9px;
+      padding: 9px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .ux-preset-btn:hover {
+      border-color: var(--accent);
+      background: var(--bg-card-hover);
+    }
+
+    /* Indicatori Passo 1 - 2 - 3 */
+    .ux-step-banner {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #7dd3fc;
+      margin: 10px 0 6px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* Pulsante WhatsApp e Call 112 */
+    .ux-wa-btn {
+      background: rgba(34, 197, 94, 0.16);
+      border: 1px solid rgba(34, 197, 94, 0.55);
+      color: #86efac;
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 36px;
+    }
+
+    .ux-wa-btn:hover {
+      background: rgba(34, 197, 94, 0.26);
+    }
+
+    .ux-call-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid rgba(239, 68, 68, 0.6);
+      color: #fecaca;
+      border-radius: 9px;
+      padding: 8px 13px;
+      font-size: 13.5px;
+      font-weight: 800;
+      min-height: 42px;
+      cursor: pointer;
+    }
+
+    .ux-call-btn.normal {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #bae6fd;
+    }
+
+    /* Checklist Giro Serale Custodi */
+    .ux-checklist-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+      min-height: 46px;
+    }
+
+    .ux-checklist-item input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: #22c55e;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .ux-checklist-item.checked {
+      border-color: rgba(34, 197, 94, 0.5);
+      background: rgba(34, 197, 94, 0.08);
+    }
+
+    /* Barra di navigazione inferiore fissa su mobile */
+    .ux-mobile-bottom-nav {
+      display: none;
+    }
+
+    @media (max-width: 768px) {
+      body {
+        padding-bottom: 72px;
+      }
+      .ux-mobile-bottom-nav {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 950;
+        background: rgba(9, 13, 20, 0.97);
+        backdrop-filter: blur(10px);
+        border-top: 1px solid var(--border-strong);
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        padding: 4px 6px;
+        gap: 4px;
+      }
+      .ux-mobile-bottom-nav.has-admin {
+        grid-template-columns: repeat(5, 1fr);
+      }
+      .ux-mnav-btn {
+        background: transparent;
+        border: 1px solid transparent;
+        color: var(--text-muted);
+        border-radius: 8px;
+        padding: 6px 2px;
+        font-size: 11px;
+        font-weight: 700;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        cursor: pointer;
+        min-height: 52px;
+      }
+      .ux-mnav-btn.active {
+        background: var(--accent-soft);
+        border-color: rgba(56, 189, 248, 0.45);
+        color: #e0f2fe;
+      }
+      .ux-mnav-ico {
+        font-size: 16px;
+        line-height: 1;
+      }
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- LOGIN OVERLAY (z-index: 1500) -->
+  <div class="login-overlay" id="loginOverlay">
+    <div class="login-card">
+      <div class="login-header">
+        <span class="brand-dot"></span>
+        <h1 class="login-title">Guardia Mandorlo &amp; Casaccia</h1>
+        <span class="badge-version">v6.0</span>
+      </div>
+      <div class="login-sub">Accesso riservato al controllo perimetrale — Bibbona (LI)</div>
+
+      <div class="login-error" id="loginErrorBox"></div>
+
+      <form id="loginForm" autocomplete="on">
+        <div class="field">
+          <label for="loginUsername">Username</label>
+          <input type="text" id="loginUsername" autocomplete="username" placeholder="Inserisci username..." required />
+        </div>
+
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <div class="password-wrap">
+            <input type="password" id="loginPassword" autocomplete="current-password" placeholder="Inserisci password..." required />
+            <button type="button" class="pwd-toggle-btn" id="btnToggleLoginPwd">Mostra</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary" style="margin-top:6px;">Accedi al Sistema</button>
+      </form>
+
+      <div class="login-hint">
+        Accesso protetto con verifica SHA-256 · Primo avvio Gestore: <strong>gestore</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE CAMBIO / RESET PASSWORD AMMINISTRATIVO (z-index: 1200) -->
+  <div class="modal-backdrop" id="resetPwdModal">
+    <div class="modal-box">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">Reimposta Password Utente</h3>
+          <div class="card-sub" id="resetPwdTargetLabel">Utente: -</div>
+        </div>
+        <button type="button" class="mini-btn" id="btnCloseResetModal">Chiudi</button>
+      </div>
+
+      <form id="resetPwdForm">
+        <input type="hidden" id="resetPwdUserId" />
+        <div class="field">
+          <label for="resetPwdInput">Nuova Password (min. 6 caratteri)</label>
+          <div class="password-wrap">
+            <input type="password" id="resetPwdInput" placeholder="Nuova password..." required />
+            <button type="button" class="pwd-toggle-btn" id="btnToggleResetPwd">Mostra</button>
+          </div>
+        </div>
+        <div class="report-actions" style="margin-bottom:10px;">
+          <button type="button" class="mini-btn mini-btn-accent" id="btnGenResetPwd">Genera password sicura</button>
+          <button type="button" class="mini-btn" id="btnCopyResetPwd">Copia password</button>
+        </div>
+        <button type="submit" class="btn-primary">Salva Nuova Password</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE CAMBIO PASSWORD AUTONOMO UTENTE LOGGATO (z-index: 1200) -->
+  <div class="modal-backdrop" id="selfPwdModal">
+    <div class="modal-box">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">Cambia la Tua Password</h3>
+          <div class="card-sub" id="selfPwdUserLabel">Account attivo: -</div>
+        </div>
+        <button type="button" class="mini-btn" id="btnCloseSelfPwdModal">Chiudi</button>
+      </div>
+
+      <form id="selfPwdForm">
+        <div class="field">
+          <label for="selfCurrentPwd">Password attuale</label>
+          <input type="password" id="selfCurrentPwd" placeholder="Password attuale..." required />
+        </div>
+        <div class="field">
+          <label for="selfNewPwd">Nuova password (min. 6 caratteri)</label>
+          <input type="password" id="selfNewPwd" placeholder="Nuova password..." required />
+        </div>
+        <div class="field">
+          <label for="selfConfirmPwd">Conferma nuova password</label>
+          <input type="password" id="selfConfirmPwd" placeholder="Ripeti nuova password..." required />
+        </div>
+        <button type="submit" class="btn-primary">Aggiorna Password</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Input file nascosto per Importa JSON -->
+  <input type="file" id="importJsonInput" accept="application/json,.json" class="app-hidden" />
+
+  <!-- APP SHELL (bloccata finché non autenticati) -->
+  <div id="appShell" class="app-hidden">
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" id="statusDot"></span>
+        <div>
+          <div class="brand-title">
+            Guardia Mandorlo &amp; Casaccia
+            <span class="badge-version">v6.0</span>
+          </div>
+          <div class="brand-sub">Bibbona (LI) · Perimetri Edificati Mandorlo/Belvedere &amp; Blocco Nord/Casaccia</div>
+        </div>
+      </div>
+
+      <div class="sector-pills" id="sectorAlertPills">
+        <span class="sector-status-pill" id="pillMandorlo"><i class="dot-ok"></i> Mandorlo / Belvedere: Verde</span>
+        <span class="sector-status-pill" id="pillCasaccia"><i class="dot-ok"></i> Blocco Nord / Casaccia: Verde</span>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="user-session-pill" id="userSessionPill">
+          <span id="headerUsername">-</span>
+          <span class="role-badge role-utente" id="headerRoleBadge">UTENTE</span>
+        </div>
+
+        <button type="button" class="btn btn-accent" id="uxBtnToggleGuide" title="Apri o chiudi la guida rapida in 30 secondi">? Aiuto Rapido</button>
+        <button type="button" class="btn" id="uxBtnToggleTools" title="Mostra opzioni backup, complesso e cambio password">Strumenti &amp; Backup</button>
+
+        <button type="button" class="alarm-hold-btn" id="alarmHoldBtn" title="Tieni premuto per 2 secondi per attivare l'allarme perimetrale">
+          <span class="hold-fill" id="alarmHoldFill"></span>
+          <span class="hold-label" id="alarmHoldLabel">ALLARME PERIMETRO (2s)</span>
+        </button>
+
+        <button type="button" class="btn btn-danger-soft" id="btnLogout" title="Chiudi sessione e blocca applicazione">Esci</button>
+      </div>
+    </header>
+
+    <!-- Active Alarm Banner -->
+    <div class="alarm-banner" id="alarmBanner">
+      <span id="alarmBannerText">ALLARME PERIMETRO ATTIVO</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <a href="tel:112" class="ux-call-btn" style="padding:5px 10px;min-height:34px;font-size:12px;">Chiama 112</a>
+        <button type="button" class="ux-wa-btn" id="uxBtnShareAlarmWa">Avvisa Vicini su WhatsApp</button>
+        <button type="button" class="mini-btn" id="btnStopAlarm">Disattiva Allarme</button>
+      </div>
+    </div>
+
+    <!-- Cassetto Strumenti & Backup (contiene i controlli originali in modo ordinato) -->
+    <div class="ux-tools-drawer app-hidden" id="uxToolsDrawer">
+      <div class="ux-tools-panel">
+        <div class="toolbar-group">
+          <span class="toolbar-label">Complesso di residenza:</span>
+          <select id="myComplexSelect" class="pill-select" title="Seleziona il tuo complesso di appartenenza">
+            <option value="MANDORLO">Il mio complesso: Via del Mandorlo / Belvedere</option>
+            <option value="CASACCIA">Il mio complesso: Via della Casaccia / Blocco Nord</option>
+          </select>
+          <button type="button" class="btn" id="btnOpenSelfPwd" title="Aggiorna la tua password personale">Cambia la mia password</button>
+        </div>
+        <div class="toolbar-group">
+          <button type="button" class="btn btn-accent" id="btnExportJson" title="Scarica una copia di sicurezza dei dati">Salva Backup (JSON)</button>
+          <button type="button" class="btn" id="btnImportJson" title="Ripristina una copia salvata in precedenza">Carica Backup (JSON)</button>
+          <button type="button" class="btn btn-danger-soft" id="btnResetDemo" title="Torna ai dati iniziali di esempio">Ripristina Dati Esempio</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Guida Rapida in 30 Secondi -->
+    <div class="ux-guide-drawer app-hidden" id="uxGuideDrawer">
+      <div class="ux-guide-box">
+        <div class="card-header" style="margin-bottom:4px;">
+          <div>
+            <h3 class="card-title">Come funziona in 30 secondi (Guida Semplice)</h3>
+            <div class="card-sub">Pensata per avvisare i vicini e le Forze dell'Ordine in pochi tocchi, senza errori.</div>
+          </div>
+          <button type="button" class="mini-btn" id="uxBtnCloseGuide">Chiudi Guida</button>
+        </div>
+        <div class="ux-guide-grid">
+          <div class="ux-guide-step"><span class="ux-step-num">1</span><strong>Guarda la barra qui sotto:</strong> se è verde, nei due complessi è tutto tranquillo.</div>
+          <div class="ux-guide-step"><span class="ux-step-num">2</span><strong>Hai visto qualcosa di strano?</strong> Tocca un tasto rapido (es. <em>Auto sospetta</em>) oppure tocca il punto sulla mappa e premi <strong>Pubblica Segnalazione</strong>.</div>
+          <div class="ux-guide-step"><span class="ux-step-num">3</span><strong>Avvisa il gruppo condominiale:</strong> su ogni segnalazione trovi il tasto verde <strong>Invia su WhatsApp</strong> già pronto con posizione e orario.</div>
+          <div class="ux-guide-step"><span class="ux-step-num">4</span><strong>Emergenza o furto in corso:</strong> tieni premuto per 2 secondi il tasto rosso <strong>ALLARME PERIMETRO</strong> in alto e chiama subito il <strong>112</strong>.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Barra Stato del Quartiere in 3 Secondi -->
+    <div class="ux-status-strip">
+      <div class="ux-status-card">
+        <div class="ux-status-main">
+          <div class="ux-status-icon" id="uxHeroStatusIcon">OK</div>
+          <div>
+            <div class="ux-status-headline" id="uxHeroStatusTitle">Situazione Tranquilla nei Due Complessi</div>
+            <div class="ux-status-desc" id="uxHeroStatusSub">Nessuna criticità in corso tra Via del Mandorlo / Belvedere e Via della Casaccia.</div>
+          </div>
+        </div>
+        <div class="ux-kpi-group">
+          <div class="ux-kpi-pill">Segnalazioni attive: <strong id="uxKpiActiveReports">0</strong></div>
+          <div class="ux-kpi-pill">Case in assenza sorvegliate: <strong id="uxKpiActiveAbsences">0</strong></div>
+          <button type="button" class="btn btn-accent" id="uxBtnQuickScrollReport" style="padding:6px 12px;min-height:38px;">+ Nuova Segnalazione</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs" id="mainTabsNav" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="mapTab">1. Mappa &amp; Segnalazioni</button>
+      <button type="button" class="tab-btn" data-tab="custodiTab">2. Custodi &amp; Assenza</button>
+      <button type="button" class="tab-btn" data-tab="blackboxTab">3. Scatola Nera &amp; Telecamere</button>
+      <button type="button" class="tab-btn" data-tab="rulesTab">4. Numeri &amp; Regole</button>
+      <button type="button" class="tab-btn tab-admin app-hidden" id="adminTabBtn" data-tab="usersTab">5. Gestione Utenti</button>
+    </nav>
+
+    <main class="container">
+      <!-- TAB 1: MAPPA & SEGNALAZIONI -->
+      <section id="mapTab" class="tab-panel active">
+        <div class="map-toolbar">
+          <div class="toolbar-group">
+            <span class="toolbar-label">Visibilità Complessi:</span>
+            <select id="visibilityFilter" class="pill-select">
+              <option value="BOTH">Mostra entrambi (Mandorlo + Casaccia)</option>
+              <option value="MANDORLO">Solo Via del Mandorlo / Piazza Belvedere</option>
+              <option value="CASACCIA">Solo Via della Casaccia / Blocco Nord</option>
+            </select>
+          </div>
+
+          <div class="toolbar-group">
+            <span class="toolbar-label">Layer Mappa:</span>
+            <select id="mapLayerSelect" class="pill-select">
+              <option value="satellite" selected>Satellitare (Esri World Imagery)</option>
+              <option value="osm">Stradale (OpenStreetMap)</option>
+            </select>
+            <button type="button" class="btn btn-accent" id="btnMyLocation" title="Rileva posizione GPS reale del dispositivo">La mia posizione</button>
+            <button type="button" class="btn" id="btnFitBounds">Centra Edifici (14)</button>
+          </div>
+        </div>
+
+        <div class="grid-map-layout">
+          <!-- Mappa Leaflet -->
+          <div class="map-card">
+            <div id="map"></div>
+            <div class="map-footer">
+              <div class="legend-row">
+                <span class="legend-item"><i class="swatch" style="background:#38bdf8;"></i> Via del Mandorlo &amp; Piazza Belvedere</span>
+                <span class="legend-item"><i class="swatch" style="background:#f59e0b;"></i> Via della Casaccia &amp; Blocco Nord</span>
+                <span class="legend-item"><i class="swatch" style="background:#ef4444;"></i> Direttrice / Segnalazione</span>
+              </div>
+              <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;"><span id="tapCoordsReadout">Civico selezionato · GPS 43.26584, 10.59458</span><button type="button" class="mini-btn app-hidden" id="btnResetTapPoint" title="Torna alle coordinate esatte del civico selezionato">Usa civico esatto</button></span>
+            </div>
+          </div>
+
+          <!-- Colonna Destra: Nuova Segnalazione + Elenco -->
+          <div class="side-stack">
+            <div class="card" id="uxReportFormCard">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Nuova Segnalazione Rapida (3 Passi Semplici)</h2>
+                  <div class="card-sub">Tocca un tasto rapido qui sotto oppure scegli punto, cosa succede e direzione</div>
+                </div>
+                <span class="tag tag-ok" id="selectedOriginBadge">Civico 1 - Via del Mandorlo</span>
+              </div>
+
+              <!-- Precompilazione 1-Tap per utenti poco esperti -->
+              <div class="ux-quick-presets">
+                <div class="ux-presets-title">
+                  <span>Compilazione Lampo (1 tocco):</span>
+                  <span style="font-weight:500;color:var(--text-muted);">Precompila i campi</span>
+                </div>
+                <div class="ux-presets-grid">
+                  <button type="button" class="ux-preset-btn" data-preset-cat="Veicolo non censito" data-preset-sev="attenzione" data-preset-note="Auto sconosciuta in transito o sosta lenta vicino alle abitazioni.">Auto sospetta</button>
+                  <button type="button" class="ux-preset-btn" data-preset-cat="Persona estranea presso abitazione" data-preset-sev="attenzione" data-preset-note="Persona sconosciuta osservata vicino ai cancelli o giardini.">Persona estranea</button>
+                  <button type="button" class="ux-preset-btn" data-preset-cat="Cancello / varco giardino aperto" data-preset-sev="info" data-preset-note="Varco o cancello trovato aperto / non chiuso correttamente.">Cancello aperto</button>
+                  <button type="button" class="ux-preset-btn" data-preset-cat="Movimenti lato uliveti / macchia nord" data-preset-sev="critico" data-preset-note="Movimenti o luci sospette lungo il confine uliveti / macchia nord.">Movimenti uliveti / nord</button>
+                </div>
+              </div>
+
+              <form id="reportForm">
+                <div class="ux-step-banner">Passo 1 · Dove ti trovi o dove hai visto il movimento?</div>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="originSelect">Abitazione, Palazzina o Varco più vicino</label>
+                    <select id="originSelect"></select>
+                  </div>
+
+                  <div class="field">
+                    <label for="severitySelect">Quanto è urgente?</label>
+                    <select id="severitySelect">
+                      <option value="info">Solo avviso informativo (Tranquillo)</option>
+                      <option value="attenzione">Attenzione / Movimento sospetto</option>
+                      <option value="critico">Urgente / Possibile intrusione in corso</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="ux-step-banner">Passo 2 · Cosa hai visto esattamente?</div>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="categorySelect">Che cosa sta succedendo?</label>
+                    <select id="categorySelect">
+                      <option value="Veicolo non censito">Veicolo non censito (auto sconosciuta)</option>
+                      <option value="Persona estranea presso abitazione">Persona estranea presso abitazione</option>
+                      <option value="Furgone / sosta sospetta">Furgone / sosta sospetta</option>
+                      <option value="Cancello / varco giardino aperto">Cancello / varco giardino aperto</option>
+                      <option value="Movimenti lato uliveti / macchia nord">Movimenti lato uliveti / macchia nord</option>
+                    </select>
+                  </div>
+
+                  <div class="field">
+                    <label for="ttlSelect">Per quanto tempo resta visibile l'avviso?</label>
+                    <select id="ttlSelect">
+                      <option value="30">30 minuti</option>
+                      <option value="60" selected>1 ora (consigliato)</option>
+                      <option value="120">2 ore</option>
+                      <option value="360">6 ore</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="plateInput">Targa / Colore / Descrizione Rapida</label>
+                  <input type="text" id="plateInput" placeholder="Es. Auto scura, targa parziale, cappuccio..." />
+                </div>
+
+                <div class="ux-step-banner">Passo 3 · In che direzione si sta spostando? (Facoltativo)</div>
+                <!-- Rosa dei Venti 8 Direzioni + Scorciatoie Locali -->
+                <div class="compass-box">
+                  <div class="compass-header">
+                    <span><strong>Direttrice di spostamento</strong> (freccia vettoriale su mappa)</span>
+                    <span id="directionReadout" style="color:var(--accent);font-weight:700;">Nessuna direttrice</span>
+                  </div>
+
+                  <div class="compass-grid" id="compassGrid">
+                    <button type="button" class="dir-btn" data-deg="315" data-code="NO">NO (315°)</button>
+                    <button type="button" class="dir-btn" data-deg="0" data-code="N">N (0°)</button>
+                    <button type="button" class="dir-btn" data-deg="45" data-code="NE">NE (45°)</button>
+
+                    <button type="button" class="dir-btn" data-deg="270" data-code="O">O (270°)</button>
+                    <div class="dir-center-pill">ROSA<br/>8-DIR</div>
+                    <button type="button" class="dir-btn" data-deg="90" data-code="E">E (90°)</button>
+
+                    <button type="button" class="dir-btn" data-deg="225" data-code="SO">SO (225°)</button>
+                    <button type="button" class="dir-btn" data-deg="180" data-code="S">S (180°)</button>
+                    <button type="button" class="dir-btn" data-deg="135" data-code="SE">SE (135°)</button>
+                  </div>
+
+                  <div class="shortcuts-row">
+                    <button type="button" class="chip-btn" data-deg="270" data-label="Verso Viale dei Poggiali">Verso Viale dei Poggiali</button>
+                    <button type="button" class="chip-btn" data-deg="200" data-label="Verso Via Campigliese / Sud">Verso Via Campigliese / Sud</button>
+                    <button type="button" class="chip-btn" data-deg="20" data-label="Verso macchia nord / SP15">Verso macchia nord / SP15</button>
+                    <button type="button" class="chip-btn" data-deg="95" data-label="Verso uliveti est / villette">Verso uliveti est / villette</button>
+                    <button type="button" class="chip-btn" id="btnClearDirection">Azzera</button>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="notesInput">Note operative</label>
+                  <textarea id="notesInput" placeholder="Dettagli utili per i vicini e per il report 112/Carabinieri..."></textarea>
+                </div>
+
+                <button type="submit" class="btn-primary">Pubblica Segnalazione &amp; Traccia Freccia</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title" id="reportsCardTitle">Segnalazioni Attive (Entro TTL)</h2>
+                  <div class="card-sub" id="reportsCountLabel">0 segnalazioni attive</div>
+                </div>
+                <div class="report-actions" style="margin-top:0;">
+                  <button type="button" class="mini-btn" id="btnToggleHistory24h">Storico 24h (0)</button>
+                  <button type="button" class="mini-btn" id="btnToggleArrows">Nascondi Frecce</button>
+                </div>
+              </div>
+              <div class="report-list" id="reportList"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: CUSTODI & ASSENZA -->
+      <section id="custodiTab" class="tab-panel">
+        <div class="two-col">
+          <div class="card">
+            <h2 class="card-title">Registro Assenze &amp; Custodi Vicini (Privacy Blindata)</h2>
+            <p class="card-sub">Riservato ai residenti e custodi del comparto Via del Mandorlo / Piazza Belvedere / Via della Casaccia.</p>
+
+            <form id="absenceForm" style="margin-top:10px;">
+              <div class="field">
+                <label for="absUnitSelect">Abitazione / Civico in assenza</label>
+                <select id="absUnitSelect"></select>
+              </div>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="absFrom">Partenza</label>
+                  <input type="datetime-local" id="absFrom" required />
+                </div>
+                <div class="field">
+                  <label for="absTo">Rientro previsto (Scadenza)</label>
+                  <input type="datetime-local" id="absTo" required />
+                </div>
+              </div>
+              <div class="field">
+                <label for="absCustodian">Custode / Vicino referente</label>
+                <input type="text" id="absCustodian" placeholder="Es. Marco R. (Civico 3 Mandorlo)" required />
+              </div>
+              <div class="field">
+                <label for="absPrivateNote">Note riservate Custodi (chiavi, contatori, luci timer)</label>
+                <input type="text" id="absPrivateNote" placeholder="Es. Chiave di riserva in cassaforte giardino, contatore acqua lato nord" />
+              </div>
+              <button type="submit" class="btn-primary">Registra Assenza &amp; Presidio</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title">Abitazioni Monitorate &amp; Scadenze</h2>
+            <p class="card-sub">Usa "Allerta Casa Vuota" per attivare immediatamente l'allarme perimetrale sul civico indicato.</p>
+            <div class="list-stack" id="absenceList"></div>
+
+            <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);">
+              <div class="card-header" style="margin-bottom:6px;">
+                <div>
+                  <h3 class="card-title">Controllo Serale Veloce (Checklist Vicinato)</h3>
+                  <div class="card-sub" id="uxChecklistStatus">Spunta i controlli effettuati questa sera</div>
+                </div>
+                <button type="button" class="mini-btn" id="uxBtnResetChecklist">Azzera spunte</button>
+              </div>
+              <div class="list-stack" id="uxPatrolChecklist"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: SCATOLA NERA & TELECAMERE -->
+      <section id="blackboxTab" class="tab-panel">
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Report Cronologico Forze dell'Ordine (112 / CC)</h2>
+                <div class="card-sub">Include coordinate GPS a 5 decimali, civico, orario, conferme, direttrice e telecamere opt-in adiacenti.</div>
+              </div>
+              <button type="button" class="btn btn-accent" id="btnCopyFfooReport">Copia Report Testo</button>
+            </div>
+            <div class="report-box-pre" id="ffooReportPreview"></div>
+
+            <h3 class="card-title" style="margin-top:14px;">Scatola Nera Eventi</h3>
+            <div class="list-stack" id="blackboxList" style="max-height:290px;overflow-y:auto;"></div>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title">Telecamere Private Dichiarate (Opt-In · Nessun Flusso Video)</h2>
+            <p class="card-sub">Elenco opt-in delle sole abitazioni adiacenti con telecamere perimetrali dichiarate a supporto di riscontri orari.</p>
+            <div class="list-stack" id="cameraOptInList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: NUMERI & REGOLE -->
+      <section id="rulesTab" class="tab-panel">
+        <div class="two-col">
+          <div class="card">
+            <h2 class="card-title">Chiama Subito — Emergenze Bibbona (LI)</h2>
+            <p class="card-sub">Tocca un numero qui sotto per avviare direttamente la telefonata dal cellulare.</p>
+            <div class="list-stack">
+              <div class="info-row" style="align-items:center;">
+                <div>
+                  <strong>Numero Unico Emergenze</strong>
+                  <div class="card-sub">Carabinieri · Polizia · Vigili del Fuoco · Soccorso</div>
+                </div>
+                <a href="tel:112" class="ux-call-btn">Chiama 112</a>
+              </div>
+              <div class="info-row" style="align-items:center;">
+                <div>
+                  <strong>Carabinieri — Stazione di Bibbona (LI)</strong>
+                  <div class="card-sub">Segnalazioni sospette e controllo perimetrale</div>
+                </div>
+                <a href="tel:0586600018" class="ux-call-btn normal">0586 600018</a>
+              </div>
+              <div class="info-row" style="align-items:center;">
+                <div>
+                  <strong>Polizia Locale — Comune di Bibbona</strong>
+                  <div class="card-sub">Accessi, veicoli e viabilità locale</div>
+                </div>
+                <a href="tel:0586672211" class="ux-call-btn normal">0586 672211</a>
+              </div>
+              <div class="info-row" style="align-items:center;">
+                <div>
+                  <strong>Vigili del Fuoco</strong>
+                  <div class="card-sub">Incendi macchia, uliveti o soccorso tecnico</div>
+                </div>
+                <a href="tel:115" class="ux-call-btn">Chiama 115</a>
+              </div>
+            </div>
+
+            <div style="margin-top:14px;padding:11px;border-radius:10px;background:var(--bg-input);border:1px solid var(--border-strong);">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong>Cosa dire al 112 (Indirizzo &amp; Coordinate):</strong>
+                <button type="button" class="mini-btn mini-btn-accent" id="uxBtnCopyAddress">Copia Indirizzo</button>
+              </div>
+              <div class="card-sub" style="margin-top:6px;color:var(--text-main);" id="uxAddressCardText">Comune di Bibbona (LI) — Comparto Via del Mandorlo / Piazza Belvedere / Via della Casaccia (accessi da Viale dei Poggiali e Via Campigliese · GPS: 43.26582, 10.59458).</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title">Regole Operative del Comparto Calibrato</h2>
+            <div class="list-stack">
+              <div class="info-row">
+                <div>
+                  <strong>1. Solo Edifici e Varchi dei Due Complessi</strong>
+                  <div class="card-sub">I poligoni aderiscono esattamente al corpo edifici di Via del Mandorlo / Piazza Belvedere / Schiera Est (azzurro) e del Blocco Nord / Via della Casaccia (arancione), escludendo campi e strade esterne.</div>
+                </div>
+              </div>
+              <div class="info-row">
+                <div>
+                  <strong>2. Zero Confronto Diretto</strong>
+                  <div class="card-sub">Non affrontare mai persone o mezzi sospetti; registra orario, civico, direttrice e aggiorna i riscontri rapidi.</div>
+                </div>
+              </div>
+              <div class="info-row">
+                <div>
+                  <strong>3. Allarme Perimetrale (2s) &amp; Casa Vuota</strong>
+                  <div class="card-sub">L'allarme a pressione di 2 secondi o "Allerta Casa Vuota" segnala criticità immediata sul settore e va accompagnato dalla chiamata al 112 in caso di intrusione.</div>
+                </div>
+              </div>
+              <div class="info-row">
+                <div>
+                  <strong>4. Privacy Blindata &amp; Opt-In</strong>
+                  <div class="card-sub">I dati restano in `localStorage` sul dispositivo; le note custodi e l'elenco telecamere opt-in non espongono mai flussi video.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: PANNELLO GESTORE UTENTI (visibile solo a GESTORE) -->
+      <section id="usersTab" class="tab-panel">
+        <div class="two-col">
+          <div class="card">
+            <h2 class="card-title">Crea Nuovo Account Condomino / Custode</h2>
+            <p class="card-sub">Le password sono salvate esclusivamente come hash SHA-256 non reversibile.</p>
+
+            <form id="createUserForm" style="margin-top:10px;">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="newUserUsername">Username (univoco) *</label>
+                  <input type="text" id="newUserUsername" placeholder="Es. rossi.mandorlo2" required />
+                </div>
+
+                <div class="field">
+                  <label for="newUserLabel">Nome / Interno / Civico *</label>
+                  <input type="text" id="newUserLabel" placeholder="Es. Fam. Rossi - Civico 2" required />
+                </div>
+              </div>
+
+              <div class="form-grid">
+                <div class="field">
+                  <label for="newUserRole">Ruolo Accesso</label>
+                  <select id="newUserRole">
+                    <option value="UTENTE" selected>UTENTE (Standard)</option>
+                    <option value="GESTORE">GESTORE (Amministratore)</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label for="newUserSector">Complesso / Settore Assegnato</label>
+                  <select id="newUserSector">
+                    <option value="BOTH" selected>Entrambi (Mandorlo + Casaccia)</option>
+                    <option value="MANDORLO">Via del Mandorlo / Belvedere</option>
+                    <option value="CASACCIA">Via della Casaccia / Blocco Nord</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="newUserPassword">Password iniziale (min. 6 caratteri) *</label>
+                <div class="password-wrap">
+                  <input type="password" id="newUserPassword" placeholder="Inserisci o genera password..." required />
+                  <button type="button" class="pwd-toggle-btn" id="btnToggleNewUserPwd">Mostra</button>
+                </div>
+                <div class="report-actions">
+                  <button type="button" class="mini-btn mini-btn-accent" id="btnGenerateUserPwd">Genera password sicura</button>
+                </div>
+                <div class="generated-pwd-box" id="generatedPwdBox">
+                  <span>Password generata: <strong id="generatedPwdText"></strong></span>
+                  <button type="button" class="mini-btn" id="btnCopyGeneratedPwd">Copia</button>
+                </div>
+              </div>
+
+              <button type="submit" class="btn-primary">Crea Utente</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Anagrafica Utenti Autorizzati</h2>
+                <div class="card-sub" id="usersCountLabel">0 utenti registrati</div>
+              </div>
+            </div>
+            <div class="list-stack" id="usersList"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Barra Navigazione Fissa su Smartphone -->
+  <nav class="ux-mobile-bottom-nav" id="uxMobileBottomNav" aria-label="Menu rapido telefono">
+    <button type="button" class="ux-mnav-btn active" data-ux-tab="mapTab">
+      <span class="ux-mnav-ico">🗺️</span>
+      <span>Mappa</span>
+    </button>
+    <button type="button" class="ux-mnav-btn" data-ux-tab="custodiTab">
+      <span class="ux-mnav-ico">🏠</span>
+      <span>Custodi</span>
+    </button>
+    <button type="button" class="ux-mnav-btn" data-ux-tab="blackboxTab">
+      <span class="ux-mnav-ico">📋</span>
+      <span>Report 112</span>
+    </button>
+    <button type="button" class="ux-mnav-btn" data-ux-tab="rulesTab">
+      <span class="ux-mnav-ico">📞</span>
+      <span>112 &amp; Aiuto</span>
+    </button>
+    <button type="button" class="ux-mnav-btn app-hidden" id="uxMobileAdminBtn" data-ux-tab="usersTab">
+      <span class="ux-mnav-ico">👤</span>
+      <span>Utenti</span>
+    </button>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Leaflet JS -->
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <script>
+    /**
+     * =========================================================================
+     * DATASET GEOGRAFICO ALLINEATO AI TETTI REALI — BIBBONA (LI)
+     *   1. MANDORLO (azzurro): Stecca lunga orizzontale su Via del Mandorlo,
+     *      palazzine attorno a Piazza Belvedere e fila di villette a schiera
+     *      sul lato est fino agli uliveti.
+     *   2. CASACCIA (arancione): Complesso nord-est / Blocco Nord e palazzine
+     *      laterali sul vialetto interno.
+     * =========================================================================
+     */
+    const GEO_DATASET = {
+      sectors: {
+        MANDORLO: {
+          id: "MANDORLO",
+          label: "Via del Mandorlo · Piazza Belvedere · Villette Est (fino agli Uliveti)",
+          color: "#38bdf8",
+          fillColor: "#38bdf8",
+          center: [43.26542, 10.59528],
+          zoom: 18,
+          polygon: [
+            [43.26606, 10.59412],
+            [43.26606, 10.59642],
+            [43.26486, 10.59648],
+            [43.26486, 10.59418]
+          ]
+        },
+        CASACCIA: {
+          id: "CASACCIA",
+          label: "Via della Casaccia · Blocco Nord & Palazzine Est",
+          color: "#f59e0b",
+          fillColor: "#f59e0b",
+          center: [43.26668, 10.59522],
+          zoom: 18,
+          polygon: [
+            [43.26720, 10.59432],
+            [43.26722, 10.59615],
+            [43.26610, 10.59622],
+            [43.26610, 10.59445]
+          ]
+        }
+      },
+
+      points: [
+        // --- SETTORE MANDORLO / PIAZZA BELVEDERE / SCHIERA EST ---
+        { id: "m-ing-ovest", code: "Ingresso Ovest Mandorlo (da Viale dei Poggiali)", sector: "MANDORLO", road: "Via del Mandorlo", type: "Varco Carrabile Principale", lat: 43.26582, lng: 10.59415, interpolated: false, optInCamera: "CAM-M1 · Varco Viale dei Poggiali (Opt-In)" },
+        { id: "m-civ-1", code: "Civico 1 - Via del Mandorlo (Stecca Ovest)", sector: "MANDORLO", road: "Via del Mandorlo", type: "Edificio Principale", lat: 43.26584, lng: 10.59458, interpolated: false, optInCamera: "CAM-M2 · Fronte Via del Mandorlo (Opt-In)" },
+        { id: "m-civ-2", code: "Civico 2 - Via del Mandorlo (Stecca Est)", sector: "MANDORLO", road: "Via del Mandorlo", type: "Unità Residenziale", lat: 43.26583, lng: 10.59535, interpolated: true, optInCamera: null },
+        { id: "m-belv-n", code: "Piazza Belvedere — Corpo Centrale", sector: "MANDORLO", road: "Piazza Belvedere", type: "Blocco Residenziale", lat: 43.26542, lng: 10.59475, interpolated: true, optInCamera: "CAM-M3 · Affaccio Piazza Belvedere (Opt-In)" },
+        { id: "m-belv-s", code: "Piazza Belvedere — Palazzine Sud (Lato Campigliese)", sector: "MANDORLO", road: "Piazza Belvedere", type: "Blocco Residenziale", lat: 43.26502, lng: 10.59472, interpolated: true, optInCamera: null },
+        { id: "m-ing-sud", code: "Varco Sud-Ovest (Raccordo Via Campigliese)", sector: "MANDORLO", road: "Via Campigliese", type: "Varco Carrabile Sud", lat: 43.26492, lng: 10.59422, interpolated: false, optInCamera: "CAM-M4 · Rotatoria / Ingresso Sud (Opt-In)" },
+        { id: "m-schiera-n", code: "Villette Schiera Est — Corpo Nord (Confine Uliveti)", sector: "MANDORLO", road: "Via del Mandorlo", type: "Villette a Schiera", lat: 43.26572, lng: 10.59615, interpolated: true, optInCamera: null },
+        { id: "m-schiera-c", code: "Villette Schiera Est — Corpo Centrale (Confine Uliveti)", sector: "MANDORLO", road: "Via del Mandorlo", type: "Villette a Schiera", lat: 43.26538, lng: 10.59622, interpolated: true, optInCamera: null },
+        { id: "m-schiera-s", code: "Villette Schiera Est — Corpo Sud (Confine Uliveti)", sector: "MANDORLO", road: "Via del Mandorlo", type: "Villette a Schiera", lat: 43.26502, lng: 10.59628, interpolated: true, optInCamera: "CAM-M5 · Retro Giardini / Uliveti Est (Opt-In)" },
+
+        // --- SETTORE CASACCIA / BLOCCO NORD & PALAZZINE EST ---
+        { id: "c-ing-nord", code: "Accesso Blocco Nord / Via della Casaccia", sector: "CASACCIA", road: "Via della Casaccia", type: "Varco Interno Nord", lat: 43.26622, lng: 10.59455, interpolated: true, optInCamera: "CAM-C1 · Accesso Salita Blocco Nord (Opt-In)" },
+        { id: "c-pal-1", code: "Palazzina Nord-Ovest (Via della Casaccia 1)", sector: "CASACCIA", road: "Via della Casaccia", type: "Palazzina Residenziale", lat: 43.26696, lng: 10.59468, interpolated: true, optInCamera: null },
+        { id: "c-pal-2", code: "Palazzina Nord-Centro (Via della Casaccia 2)", sector: "CASACCIA", road: "Via della Casaccia", type: "Palazzina Residenziale", lat: 43.26698, lng: 10.59515, interpolated: true, optInCamera: "CAM-C2 · Cortile Centrale Blocco Nord (Opt-In)" },
+        { id: "c-pal-3", code: "Palazzina Nord-Est (Via della Casaccia 3)", sector: "CASACCIA", road: "Via della Casaccia", type: "Palazzina Residenziale", lat: 43.26692, lng: 10.59565, interpolated: true, optInCamera: null },
+        { id: "c-pal-4", code: "Palazzine Est Blocco Nord (Via della Casaccia 4-5)", sector: "CASACCIA", road: "Via della Casaccia", type: "Palazzina Residenziale", lat: 43.26642, lng: 10.59585, interpolated: true, optInCamera: "CAM-C3 · Vialetto Est Blocco Nord (Opt-In)" }
+      ]
+    };
+
+    const STORAGE_KEY = "guardia_mandorlo_casaccia_v6_state";
+    const USERS_STORAGE_KEY = "guardia_mandorlo_casaccia_v6_users";
+    const SESSION_STORAGE_KEY = "guardia_mandorlo_casaccia_v6_session";
+    const PWD_SALT = "Bibbona_Mandorlo_Casaccia_2026_Salt::";
+    const HISTORY_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+    function escapeHTML(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function escapeAttrJS(str) {
+      return escapeHTML(String(str ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'"));
+    }
+
+    /**
+     * Hashing SHA-256 con crypto.subtle e fallback deterministico per contesti file:// non-HTTPS
+     */
+    function fallbackSha256Hex(ascii) {
+      function rightRotate(value, amount) {
+        return (value >>> amount) | (value << (32 - amount));
+      }
+      const mathPow = Math.pow;
+      const maxWord = mathPow(2, 32);
+      let result = "";
+      const words = [];
+      const asciiBitLength = ascii.length * 8;
+      const hash = [];
+      const k = [];
+      let primeCounter = 0;
+      const isComposite = {};
+      for (let candidate = 2; primeCounter < 64; candidate++) {
+        if (!isComposite[candidate]) {
+          for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+          hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+          k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+        }
+      }
+      ascii += "\x80";
+      while ((ascii.length % 64) - 56) ascii += "\x00";
+      for (let i = 0; i < ascii.length; i++) {
+        const j = ascii.charCodeAt(i);
+        words[i >> 2] |= j << (((3 - i) % 4) * 8);
+      }
+      words[words.length] = (asciiBitLength / maxWord) | 0;
+      words[words.length] = asciiBitLength;
+      for (let j = 0; j < words.length; ) {
+        const w = words.slice(j, (j += 16));
+        const oldHash = hash.slice(0);
+        for (let i = 0; i < 64; i++) {
+          const w15 = w[i - 15], w2 = w[i - 2];
+          const a = hash[0], e = hash[4];
+          const temp1 =
+            hash[7] +
+            (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) +
+            ((e & hash[5]) ^ (~e & hash[6])) +
+            k[i] +
+            (w[i] =
+              i < 16
+                ? w[i]
+                : (w[i - 16] +
+                    (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) +
+                    w[i - 7] +
+                    (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) |
+                  0);
+          const temp2 =
+            (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) +
+            ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+          hash.unshift((temp1 + temp2) | 0);
+          hash[4] = (hash[4] + temp1) | 0;
+          hash.pop();
+        }
+        for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+      }
+      for (let i = 0; i < 8; i++) {
+        for (let j = 3; j + 1; j--) {
+          const b = (hash[i] >> (j * 8)) & 255;
+          result += (b < 16 ? "0" : "") + b.toString(16);
+        }
+      }
+      return result;
+    }
+
+    async function hashPassword(plainPassword) {
+      const text = PWD_SALT + String(plainPassword || "");
+      try {
+        if (window.isSecureContext && window.crypto && window.crypto.subtle && typeof TextEncoder !== "undefined") {
+          const enc = new TextEncoder().encode(text);
+          const buf = await window.crypto.subtle.digest("SHA-256", enc);
+          return Array.from(new Uint8Array(buf))
+            .map((b) => b.toString(16).padStart(2, "0"))
+            .join("");
+        }
+      } catch (e) {
+        // Fallback deterministico sotto
+      }
+      const utf8Bytes = unescape(encodeURIComponent(text));
+      return fallbackSha256Hex(utf8Bytes);
+    }
+
+    function generateSecurePassword(length = 12) {
+      const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+      const lower = "abcdefghijkmnopqrstuvwxyz";
+      const nums = "23456789";
+      const syms = "!@#$%&*?";
+      const all = upper + lower + nums + syms;
+      const pick = (str) => str[Math.floor(Math.random() * str.length)];
+      const chars = [pick(upper), pick(lower), pick(nums), pick(syms)];
+      for (let i = chars.length; i < length; i++) {
+        chars.push(pick(all));
+      }
+      for (let i = chars.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [chars[i], chars[j]] = [chars[j], chars[i]];
+      }
+      return chars.join("");
+    }
+
+    // Feedback sonoro e vibrazione opzionale all'attivazione dell'allarme perimetrale
+    let audioCtx = null;
+    function playAlarmFeedback() {
+      try {
+        if (navigator.vibrate) {
+          navigator.vibrate([220, 120, 220, 120, 350]);
+        }
+      } catch (e) {}
+
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        const freqs = [880, 660, 880];
+        freqs.forEach((f, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(f, now + idx * 0.18);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.18);
+          gain.gain.exponentialRampToValueAtTime(0.08, now + idx * 0.18 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.18 + 0.16);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.18);
+          osc.stop(now + idx * 0.18 + 0.17);
+        });
+      } catch (e) {}
+    }
+
+    let usersList = [];
+    let currentSession = null;
+
+    function saveUsers() {
+      try {
+        localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(usersList));
+      } catch (e) {
+        showToast("Spazio locale esaurito per l'anagrafica utenti");
+      }
+    }
+
+    async function initUsersAndAuth() {
+      let loaded = [];
+      try {
+        const raw = localStorage.getItem(USERS_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            loaded = parsed.filter(
+              (u) =>
+                u &&
+                typeof u === "object" &&
+                typeof u.username === "string" &&
+                u.username.trim() &&
+                typeof u.passwordHash === "string" &&
+                u.passwordHash.length >= 32
+            );
+          }
+        }
+      } catch (e) {
+        loaded = [];
+      }
+
+      if (loaded.length === 0 || !loaded.some((u) => u.role === "GESTORE" && u.active !== false)) {
+        const defaultHash = await hashPassword("Mandorlo2026!");
+        const adminAccount = {
+          id: "usr-admin-default",
+          username: "gestore",
+          label: "Amministratore Condominio",
+          role: "GESTORE",
+          sector: "BOTH",
+          active: true,
+          passwordHash: defaultHash,
+          createdAt: new Date().toLocaleDateString("it-IT")
+        };
+        loaded = [adminAccount, ...loaded.filter((u) => u.username.toLowerCase() !== "gestore")];
+      }
+
+      usersList = loaded;
+      saveUsers();
+
+      try {
+        const rawSess = sessionStorage.getItem(SESSION_STORAGE_KEY);
+        if (rawSess) {
+          const sess = JSON.parse(rawSess);
+          if (sess && sess.expiresAt > Date.now()) {
+            const matchedUser = usersList.find((u) => u.id === sess.userId && u.active !== false);
+            if (matchedUser) {
+              currentSession = {
+                userId: matchedUser.id,
+                username: matchedUser.username,
+                label: matchedUser.label,
+                role: matchedUser.role,
+                sector: matchedUser.sector,
+                expiresAt: sess.expiresAt
+              };
+            }
+          }
+        }
+      } catch (e) {
+        currentSession = null;
+      }
+
+      if (currentSession) {
+        unlockAppForSession(currentSession, false);
+      } else {
+        lockAppToLogin();
+      }
+    }
+
+    function lockAppToLogin() {
+      currentSession = null;
+      try {
+        sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      } catch (e) {}
+      cancelAlarmHold();
+      document.getElementById("resetPwdModal").classList.remove("open");
+      document.getElementById("selfPwdModal").classList.remove("open");
+      document.getElementById("appShell").classList.add("app-hidden");
+      document.getElementById("loginOverlay").classList.remove("app-hidden");
+      document.getElementById("loginPassword").value = "";
+      document.getElementById("loginErrorBox").classList.remove("show");
+    }
+
+    function unlockAppForSession(sessionObj, logEvent = true) {
+      currentSession = sessionObj;
+      try {
+        sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sessionObj));
+      } catch (e) {}
+
+      document.getElementById("loginOverlay").classList.add("app-hidden");
+      document.getElementById("appShell").classList.remove("app-hidden");
+
+      document.getElementById("headerUsername").textContent = `${sessionObj.username} (${sessionObj.label})`;
+      const roleBadge = document.getElementById("headerRoleBadge");
+      roleBadge.textContent = sessionObj.role;
+      roleBadge.className = "role-badge " + (sessionObj.role === "GESTORE" ? "role-gestore" : "role-utente");
+
+      const tabsNav = document.getElementById("mainTabsNav");
+      const adminBtn = document.getElementById("adminTabBtn");
+      if (sessionObj.role === "GESTORE") {
+        adminBtn.classList.remove("app-hidden");
+        tabsNav.classList.add("has-admin");
+      } else {
+        adminBtn.classList.add("app-hidden");
+        tabsNav.classList.remove("has-admin");
+        if (document.getElementById("usersTab").classList.contains("active")) {
+          switchTab("mapTab");
+        }
+      }
+
+      if (sessionObj.sector === "MANDORLO" || sessionObj.sector === "CASACCIA") {
+        state.myComplex = sessionObj.sector;
+        state.visibilityFilter = sessionObj.sector;
+        saveState();
+      }
+
+      syncAllUI();
+      setTimeout(() => {
+        map.invalidateSize();
+        applyZoomForVisibility();
+      }, 80);
+
+      if (logEvent) {
+        logBlackbox("ACCESSO", `Login effettuato da "${sessionObj.username}" [Ruolo: ${sessionObj.role}]`);
+      }
+    }
+
+    function createDefaultState() {
+      const now = Date.now();
+      const hhmm = new Date(now).toTimeString().slice(0, 5);
+      return {
+        myComplex: "MANDORLO",
+        visibilityFilter: "BOTH",
+        mapLayer: "satellite",
+        alarmActive: false,
+        alarmSector: null,
+        alarmMessage: "",
+        reports: [
+          {
+            id: "rep-v6-1",
+            originId: "m-ing-ovest",
+            originLabel: "Ingresso Ovest Mandorlo (da Viale dei Poggiali)",
+            sector: "MANDORLO",
+            lat: 43.26582,
+            lng: 10.59415,
+            category: "Veicolo non censito",
+            severity: "attenzione",
+            plate: "Berlina grigia · sosta breve all'ingresso",
+            directionDeg: 95,
+            directionLabel: "Verso uliveti est / villette (95°)",
+            notes: "Ingresso da Viale dei Poggiali lungo Via del Mandorlo.",
+            createdAt: now,
+            expiresAt: now + 60 * 60 * 1000,
+            time: hhmm,
+            showArrow: true,
+            acks: {
+              confirmed: 1,
+              lightsOn: 0,
+              called112: 0,
+              resolved: 0,
+              falseAlarm: 0
+            }
+          }
+        ],
+        archivedReports: [],
+        absences: [
+          {
+            id: "abs-v6-1",
+            unitLabel: "Villette Schiera Est — Corpo Nord (Confine Uliveti)",
+            sector: "MANDORLO",
+            from: "2026-11-30T08:00",
+            to: "2026-12-03T20:00",
+            custodian: "Paolo M. (Civico 1 - Via del Mandorlo)",
+            privateNote: "Luci giardino lato uliveti programmate al tramonto; chiave di riserva custodita dal vicino."
+          }
+        ],
+        blackbox: [
+          {
+            id: "bb-v6-1",
+            ts: new Date(now).toLocaleString("it-IT"),
+            type: "SISTEMA",
+            text: "Avviata Guardia v6.0 con controllo accessi e perimetri calibrati (Bibbona, LI)."
+          }
+        ]
+      };
+    }
+
+    function normalizeReportItem(r, fallbackNow) {
+      if (!r || typeof r !== "object") return null;
+      if (typeof r.lat !== "number" || typeof r.lng !== "number" || Number.isNaN(r.lat) || Number.isNaN(r.lng)) return null;
+      if (!["MANDORLO", "CASACCIA"].includes(r.sector)) return null;
+      const createdAt = typeof r.createdAt === "number" && !Number.isNaN(r.createdAt) ? r.createdAt : fallbackNow;
+      const expiresAt = typeof r.expiresAt === "number" && !Number.isNaN(r.expiresAt) ? r.expiresAt : createdAt + 60 * 60 * 1000;
+      return {
+        id: String(r.id || ("rep-" + Math.random().toString(36).slice(2, 8))),
+        originId: String(r.originId || "m-civ-1"),
+        originLabel: String(r.originLabel || "Punto perimetrale"),
+        sector: r.sector,
+        lat: r.lat,
+        lng: r.lng,
+        category: String(r.category || "Avvistamento"),
+        severity: ["info", "attenzione", "critico"].includes(r.severity) ? r.severity : "info",
+        plate: String(r.plate || ""),
+        directionDeg: typeof r.directionDeg === "number" && !Number.isNaN(r.directionDeg) ? r.directionDeg : null,
+        directionLabel: String(r.directionLabel || ""),
+        notes: String(r.notes || ""),
+        createdAt,
+        expiresAt,
+        archivedAt: typeof r.archivedAt === "number" ? r.archivedAt : null,
+        time: String(r.time || new Date(createdAt).toTimeString().slice(0, 5)),
+        showArrow: r.showArrow !== false,
+        acks: {
+          confirmed: Number(r.acks?.confirmed) || 0,
+          lightsOn: Number(r.acks?.lightsOn) || 0,
+          called112: Number(r.acks?.called112) || 0,
+          resolved: Number(r.acks?.resolved) || 0,
+          falseAlarm: Number(r.acks?.falseAlarm) || 0
+        }
+      };
+    }
+
+    function sanitizeState(rawObj) {
+      const def = createDefaultState();
+      if (!rawObj || typeof rawObj !== "object") return def;
+
+      const now = Date.now();
+      const validComplex = ["MANDORLO", "CASACCIA"].includes(rawObj.myComplex) ? rawObj.myComplex : def.myComplex;
+      const validVis = ["BOTH", "MANDORLO", "CASACCIA"].includes(rawObj.visibilityFilter) ? rawObj.visibilityFilter : def.visibilityFilter;
+      const validLayer = ["osm", "satellite"].includes(rawObj.mapLayer) ? rawObj.mapLayer : def.mapLayer;
+
+      const activeReports = [];
+      const historyReports = Array.isArray(rawObj.archivedReports)
+        ? rawObj.archivedReports
+            .map((r) => normalizeReportItem(r, now))
+            .filter((r) => r && now - (r.archivedAt || r.expiresAt || r.createdAt) <= HISTORY_WINDOW_MS)
+        : [];
+
+      if (Array.isArray(rawObj.reports)) {
+        rawObj.reports.forEach((r) => {
+          const norm = normalizeReportItem(r, now);
+          if (!norm) return;
+          const isClosed = (norm.acks.resolved || 0) > 0 || (norm.acks.falseAlarm || 0) > 0;
+          const isExpired = norm.expiresAt && norm.expiresAt <= now;
+          if (isClosed || isExpired) {
+            norm.showArrow = false;
+            norm.archivedAt = norm.archivedAt || (isExpired ? norm.expiresAt : now);
+            if (now - norm.archivedAt <= HISTORY_WINDOW_MS) {
+              historyReports.unshift(norm);
+            }
+          } else {
+            activeReports.push(norm);
+          }
+        });
+      }
+
+      const cleanAbsences = Array.isArray(rawObj.absences)
+        ? rawObj.absences
+            .filter((a) => a && typeof a === "object" && typeof a.unitLabel === "string" && a.unitLabel.trim())
+            .map((a) => ({
+              id: String(a.id || ("abs-" + Math.random().toString(36).slice(2, 8))),
+              unitLabel: String(a.unitLabel),
+              sector: ["MANDORLO", "CASACCIA"].includes(a.sector) ? a.sector : "MANDORLO",
+              from: String(a.from || ""),
+              to: String(a.to || ""),
+              custodian: String(a.custodian || ""),
+              privateNote: String(a.privateNote || "")
+            }))
+        : def.absences;
+
+      const cleanBlackbox = Array.isArray(rawObj.blackbox)
+        ? rawObj.blackbox
+            .filter((b) => b && typeof b === "object" && typeof b.text === "string" && b.text.trim())
+            .slice(0, 200)
+            .map((b) => ({
+              id: String(b.id || ("bb-" + Math.random().toString(36).slice(2, 8))),
+              ts: String(b.ts || new Date(now).toLocaleString("it-IT")),
+              type: String(b.type || "SISTEMA"),
+              text: String(b.text)
+            }))
+        : def.blackbox;
+
+      const alarmActive = Boolean(rawObj.alarmActive);
+      const alarmMessage = alarmActive ? String(rawObj.alarmMessage || "ALLARME PERIMETRO ATTIVO") : "";
+      const alarmSector = alarmActive
+        ? (["MANDORLO", "CASACCIA"].includes(rawObj.alarmSector)
+            ? rawObj.alarmSector
+            : (alarmMessage.includes("CASACCIA") ? "CASACCIA" : (alarmMessage.includes("MANDORLO") ? "MANDORLO" : null)))
+        : null;
+
+      return {
+        myComplex: validComplex,
+        visibilityFilter: validVis,
+        mapLayer: validLayer,
+        alarmActive,
+        alarmSector,
+        alarmMessage,
+        reports: activeReports,
+        archivedReports: historyReports.slice(0, 120),
+        absences: cleanAbsences,
+        blackbox: cleanBlackbox
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        return sanitizeState(JSON.parse(raw));
+      } catch (err) {
+        return createDefaultState();
+      }
+    }
+
+    let state = loadState();
+    let selectedDirectionDeg = null;
+    let selectedDirectionLabel = "";
+    let activeSignalPoint = null;
+    let isLocatingGps = false;
+    let showAllArrows = true;
+    let showHistory24h = false;
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast("Spazio locale esaurito: impossibile salvare su localStorage");
+      }
+    }
+
+    function pruneExpiredReports() {
+      const now = Date.now();
+      let changed = false;
+
+      const stillActive = [];
+      state.reports.forEach((r) => {
+        const isClosed = (r.acks?.resolved || 0) > 0 || (r.acks?.falseAlarm || 0) > 0;
+        const isExpired = r.expiresAt && r.expiresAt <= now;
+        if (isClosed || isExpired) {
+          r.showArrow = false;
+          r.archivedAt = r.archivedAt || (isExpired ? r.expiresAt : now);
+          if (now - r.archivedAt <= HISTORY_WINDOW_MS) {
+            state.archivedReports.unshift(r);
+          }
+          changed = true;
+        } else {
+          stillActive.push(r);
+        }
+      });
+
+      const beforeHist = state.archivedReports.length;
+      state.archivedReports = state.archivedReports
+        .filter((r) => now - (r.archivedAt || r.expiresAt || r.createdAt || now) <= HISTORY_WINDOW_MS)
+        .slice(0, 120);
+      if (state.archivedReports.length !== beforeHist) changed = true;
+
+      if (changed) {
+        state.reports = stillActive;
+        saveState();
+        renderSectorPills();
+        renderReportArrowsAndMarkers();
+        renderBlackboxAndFfooReport();
+      }
+    }
+
+    function logBlackbox(type, text) {
+      state.blackbox.unshift({
+        id: "bb-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+        ts: new Date().toLocaleString("it-IT"),
+        type,
+        text
+      });
+      if (state.blackbox.length > 200) state.blackbox.length = 200;
+      saveState();
+      renderBlackboxAndFfooReport();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function computeSectorAlertLevel(sectorId) {
+      if (state.alarmActive && (state.alarmSector === sectorId || state.alarmMessage.includes(sectorId))) return "danger";
+      const now = Date.now();
+      const active = state.reports.filter(
+        (r) =>
+          r.sector === sectorId &&
+          (!r.expiresAt || r.expiresAt > now) &&
+          (r.acks?.resolved || 0) === 0 &&
+          (r.acks?.falseAlarm || 0) === 0
+      );
+      if (active.some((r) => r.severity === "critico" || (r.acks?.called112 || 0) > 0)) return "danger";
+      if (active.some((r) => r.severity === "attenzione" || (r.acks?.confirmed || 0) >= 2)) return "warn";
+      return "ok";
+    }
+
+    function renderSectorPills() {
+      const mLvl = computeSectorAlertLevel("MANDORLO");
+      const cLvl = computeSectorAlertLevel("CASACCIA");
+
+      const mPill = document.getElementById("pillMandorlo");
+      const cPill = document.getElementById("pillCasaccia");
+
+      const labelMap = { ok: "Verde", warn: "Attenzione", danger: "Allerta Rossa" };
+      const dotMap = { ok: "dot-ok", warn: "dot-warn", danger: "dot-danger" };
+
+      mPill.innerHTML = `<i class="${dotMap[mLvl]}"></i> Mandorlo / Belvedere: ${labelMap[mLvl]}`;
+      cPill.innerHTML = `<i class="${dotMap[cLvl]}"></i> Blocco Nord / Casaccia: ${labelMap[cLvl]}`;
+    }
+
+    // --- MAPPA LEAFLET (con fallback resiliente offline/CDN) ---
+    const hasLeaflet = typeof window.L !== "undefined";
+    const noopLayer = { addTo() { return this; }, clearLayers() {}, bindPopup() { return this; } };
+    const osmLayer = hasLeaflet
+      ? L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: "&copy; OpenStreetMap"
+        })
+      : noopLayer;
+
+    const esriSatLayer = hasLeaflet
+      ? L.tileLayer(
+          "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+          {
+            maxZoom: 19,
+            attribution: "Tiles &copy; Esri"
+          }
+        )
+      : noopLayer;
+
+    const map = hasLeaflet
+      ? L.map("map", {
+          center: [43.26602, 10.59525],
+          zoom: 17,
+          minZoom: 15,
+          maxZoom: 19,
+          layers: [state.mapLayer === "satellite" ? esriSatLayer : osmLayer]
+        })
+      : {
+          on() {},
+          setView() {},
+          fitBounds() {},
+          invalidateSize() {},
+          removeLayer() {},
+          addLayer() {},
+          hasLayer() { return false; },
+          closePopup() {},
+          getZoom() { return 18; }
+        };
+
+    if (!hasLeaflet) {
+      const mapEl = document.getElementById("map");
+      if (mapEl) {
+        mapEl.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;padding:20px;text-align:center;color:#94a3b8;font-size:13.5px;">Mappa satellitare non disponibile offline (libreria Leaflet non caricata). Puoi comunque selezionare il civico dal menu a tendina e inviare segnalazioni con coordinate GPS calibrate.</div>';
+      }
+    }
+
+    const polygonsGroup = hasLeaflet ? L.layerGroup().addTo(map) : noopLayer;
+    const pointsGroup = hasLeaflet ? L.layerGroup().addTo(map) : noopLayer;
+    const overlaysGroup = hasLeaflet ? L.layerGroup().addTo(map) : noopLayer;
+    let tapMarker = null;
+
+    function destinationPoint(lat, lng, bearingDeg, distanceMeters) {
+      const R = 6378137;
+      const brng = (bearingDeg * Math.PI) / 180;
+      const lat1 = (lat * Math.PI) / 180;
+      const lon1 = (lng * Math.PI) / 180;
+      const dByR = distanceMeters / R;
+
+      const lat2 = Math.asin(
+        Math.sin(lat1) * Math.cos(dByR) +
+        Math.cos(lat1) * Math.sin(dByR) * Math.cos(brng)
+      );
+      const lon2 =
+        lon1 +
+        Math.atan2(
+          Math.sin(brng) * Math.sin(dByR) * Math.cos(lat1),
+          Math.cos(dByR) - Math.sin(lat1) * Math.sin(lat2)
+        );
+
+      return [(lat2 * 180) / Math.PI, (lon2 * 180) / Math.PI];
+    }
+
+    function shouldDisplaySector(sectorId) {
+      if (state.visibilityFilter === "BOTH") return true;
+      return state.visibilityFilter === sectorId;
+    }
+
+    function findNearestCalibratedPoint(lat, lng) {
+      let nearest = GEO_DATASET.points[0];
+      let minDist = Infinity;
+      GEO_DATASET.points.forEach((pt) => {
+        const d = haversineMetersCore(lat, lng, pt.lat, pt.lng);
+        if (d < minDist) {
+          minDist = d;
+          nearest = pt;
+        }
+      });
+      return { point: nearest, distanceMeters: minDist };
+    }
+
+    function selectPresetPoint(pointId, { panMap = false, notify = false } = {}) {
+      const fallbackPt =
+        GEO_DATASET.points.find((p) => p.sector === state.myComplex) || GEO_DATASET.points[0];
+      const pt = GEO_DATASET.points.find((p) => p.id === pointId) || fallbackPt;
+      if (!pt) return;
+
+      activeSignalPoint = {
+        mode: "PRESET",
+        pointId: pt.id,
+        label: pt.code,
+        sector: pt.sector,
+        lat: pt.lat,
+        lng: pt.lng
+      };
+
+      const originSel = document.getElementById("originSelect");
+      if (originSel && originSel.value !== pt.id) {
+        originSel.value = pt.id;
+      }
+
+      if (tapMarker) {
+        map.removeLayer(tapMarker);
+        tapMarker = null;
+      }
+
+      const resetBtn = document.getElementById("btnResetTapPoint");
+      if (resetBtn) resetBtn.classList.add("app-hidden");
+
+      document.getElementById("tapCoordsReadout").textContent =
+        `Civico selezionato · GPS ${pt.lat.toFixed(5)}, ${pt.lng.toFixed(5)}`;
+      updateSelectedOriginBadge();
+
+      if (panMap) {
+        map.setView([pt.lat, pt.lng], 18);
+        map.closePopup();
+      }
+      if (notify) {
+        showToast("Punto selezionato: " + pt.code);
+      }
+    }
+
+    function selectPointForReport(pointId) {
+      selectPresetPoint(pointId, { panMap: true, notify: true });
+    }
+
+    window.selectPointForReport = selectPointForReport;
+
+    function renderMapGeometry() {
+      if (!hasLeaflet) return;
+      polygonsGroup.clearLayers();
+      pointsGroup.clearLayers();
+
+      Object.values(GEO_DATASET.sectors).forEach((polyDef) => {
+        if (!shouldDisplaySector(polyDef.id)) return;
+        L.polygon(polyDef.polygon, {
+          color: polyDef.color,
+          weight: 2.5,
+          fillColor: polyDef.fillColor,
+          fillOpacity: 0.13
+        })
+          .bindPopup(`<strong>${escapeHTML(polyDef.label)}</strong><br/>Perimetro edificato calibrato`)
+          .addTo(polygonsGroup);
+      });
+
+      GEO_DATASET.points.forEach((pt) => {
+        if (!shouldDisplaySector(pt.sector)) return;
+        const fill = pt.sector === "MANDORLO" ? "#38bdf8" : "#f59e0b";
+        const marker = L.circleMarker([pt.lat, pt.lng], {
+          radius: 7,
+          color: "#090d14",
+          weight: 1.5,
+          fillColor: fill,
+          fillOpacity: 0.96
+        }).addTo(pointsGroup);
+
+        marker.bindPopup(
+          `<strong>${escapeHTML(pt.code)}</strong><br/>` +
+          `${escapeHTML(pt.type)}<br/>` +
+          `GPS: ${pt.lat.toFixed(5)}, ${pt.lng.toFixed(5)}<br/>` +
+          `<button type="button" onclick="selectPointForReport('${escapeAttrJS(pt.id)}')" style="margin-top:6px;padding:4px 8px;border-radius:6px;border:1px solid #38bdf8;background:#0f172a;color:#e0f2fe;font-weight:700;cursor:pointer;">Seleziona questo punto per segnalazione</button>`
+        );
+      });
+
+      renderReportArrowsAndMarkers();
+    }
+
+    function renderReportArrowsAndMarkers() {
+      if (!hasLeaflet) return;
+      overlaysGroup.clearLayers();
+      const now = Date.now();
+
+      state.reports.forEach((rep) => {
+        if (!shouldDisplaySector(rep.sector)) return;
+        if (rep.expiresAt && rep.expiresAt <= now) return;
+
+        const sevColor =
+          rep.severity === "critico" ? "#ef4444" :
+          rep.severity === "attenzione" ? "#f59e0b" : "#38bdf8";
+
+        const marker = L.circleMarker([rep.lat, rep.lng], {
+          radius: 8.5,
+          color: "#ffffff",
+          weight: 2,
+          fillColor: sevColor,
+          fillOpacity: 1
+        }).addTo(overlaysGroup);
+
+        marker.bindPopup(
+          `<strong>[${escapeHTML(rep.time)}] ${escapeHTML(rep.category)}</strong><br/>` +
+          `${escapeHTML(rep.originLabel)}<br/>` +
+          (rep.directionLabel ? `Direttrice: <strong>${escapeHTML(rep.directionLabel)}</strong> (${escapeHTML(rep.directionDeg)}°)<br/>` : "") +
+          (rep.plate ? `Dettagli: ${escapeHTML(rep.plate)}` : "")
+        );
+
+        if (showAllArrows && rep.showArrow !== false && typeof rep.directionDeg === "number") {
+          const distMeters = 65;
+          const endPt = destinationPoint(rep.lat, rep.lng, rep.directionDeg, distMeters);
+
+          L.polyline([[rep.lat, rep.lng], endPt], {
+            color: sevColor,
+            weight: 3,
+            dashArray: "6 5"
+          }).addTo(overlaysGroup);
+
+          const leftWing = destinationPoint(endPt[0], endPt[1], (rep.directionDeg + 180 - 28) % 360, 12);
+          const rightWing = destinationPoint(endPt[0], endPt[1], (rep.directionDeg + 180 + 28) % 360, 12);
+
+          L.polygon([endPt, leftWing, rightWing], {
+            color: sevColor,
+            weight: 2,
+            fillColor: sevColor,
+            fillOpacity: 0.95
+          }).addTo(overlaysGroup);
+
+          const remMin = rep.expiresAt ? Math.max(1, Math.ceil((rep.expiresAt - now) / 60000)) : 60;
+          const labelIcon = L.divIcon({
+            className: "dir-time-badge",
+            html: `<div style="background:rgba(9,13,20,0.92);color:${sevColor};border:1px solid ${sevColor};padding:2px 6px;border-radius:6px;font-size:10px;font-weight:700;white-space:nowrap;">⏱ ${escapeHTML(rep.time)} · TTL ${remMin}m</div>`,
+            iconSize: [105, 20],
+            iconAnchor: [52, 10]
+          });
+
+          L.marker(endPt, { icon: labelIcon, interactive: false }).addTo(overlaysGroup);
+        }
+      });
+    }
+
+    function haversineMetersCore(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const dLat = ((lat2 - lat1) * Math.PI) / 180;
+      const dLon = ((lon2 - lon1) * Math.PI) / 180;
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos((lat1 * Math.PI) / 180) *
+          Math.cos((lat2 * Math.PI) / 180) *
+          Math.sin(dLon / 2) *
+          Math.sin(dLon / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function setCustomMapPoint(lat, lng, mode = "TAP") {
+      if (typeof lat !== "number" || typeof lng !== "number" || Number.isNaN(lat) || Number.isNaN(lng)) return;
+      const { point: nearest } = findNearestCalibratedPoint(lat, lng);
+      const originSel = document.getElementById("originSelect");
+      if (originSel && nearest) {
+        originSel.value = nearest.id;
+      }
+
+      const suffix = mode === "GPS" ? "posizione GPS" : "punto mappa";
+      activeSignalPoint = {
+        mode,
+        pointId: nearest.id,
+        label: `${nearest.code} (${suffix})`,
+        sector: nearest.sector,
+        lat,
+        lng
+      };
+
+      if (hasLeaflet) {
+        if (tapMarker) map.removeLayer(tapMarker);
+        tapMarker = L.circleMarker([lat, lng], {
+          radius: 8,
+          color: "#22c55e",
+          weight: 2.5,
+          fillColor: "#22c55e",
+          fillOpacity: 0.35
+        }).addTo(map);
+      }
+
+      const resetBtn = document.getElementById("btnResetTapPoint");
+      if (resetBtn) resetBtn.classList.remove("app-hidden");
+
+      const prefix = mode === "GPS" ? "GPS" : "Punto mappa";
+      document.getElementById("tapCoordsReadout").textContent = `${prefix}: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      updateSelectedOriginBadge();
+    }
+
+    map.on("click", (e) => {
+      setCustomMapPoint(e.latlng.lat, e.latlng.lng, "TAP");
+      showToast(`Punto mappa impostato vicino a ${activeSignalPoint.label}`);
+    });
+
+    document.getElementById("btnResetTapPoint").addEventListener("click", () => {
+      const currentId = activeSignalPoint ? activeSignalPoint.pointId : document.getElementById("originSelect").value;
+      selectPresetPoint(currentId, { panMap: false, notify: false });
+      showToast("Ripristinate coordinate esatte del civico");
+    });
+
+    // Geolocalizzazione GPS reale ("La mia posizione")
+    document.getElementById("btnMyLocation").addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        showToast("Geolocalizzazione non supportata dal browser");
+        return;
+      }
+      if (isLocatingGps) return;
+      isLocatingGps = true;
+      showToast("Rilevamento posizione GPS in corso...");
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          isLocatingGps = false;
+          const { latitude, longitude } = pos.coords;
+          const { point: nearest, distanceMeters } = findNearestCalibratedPoint(latitude, longitude);
+          setCustomMapPoint(latitude, longitude, "GPS");
+          map.setView([latitude, longitude], 18);
+          if (nearest && distanceMeters <= 400) {
+            showToast(`GPS agganciato vicino a ${nearest.code} (${Math.round(distanceMeters)}m)`);
+          } else {
+            showToast(`Posizione GPS agganciata (${latitude.toFixed(5)}, ${longitude.toFixed(5)})`);
+          }
+        },
+        (err) => {
+          isLocatingGps = false;
+          const msg =
+            err && err.code === 1
+              ? "Permesso GPS negato: usa il tap sulla mappa o seleziona un civico"
+              : "Impossibile rilevare la posizione GPS al momento";
+          showToast(msg);
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 }
+      );
+    });
+
+    function getActiveOriginData() {
+      if (!activeSignalPoint) {
+        const selId = document.getElementById("originSelect").value;
+        const pt = GEO_DATASET.points.find((p) => p.id === selId) || GEO_DATASET.points[0];
+        return {
+          originId: pt.id,
+          originLabel: pt.code,
+          sector: pt.sector,
+          lat: pt.lat,
+          lng: pt.lng
+        };
+      }
+      return {
+        originId: activeSignalPoint.pointId,
+        originLabel: activeSignalPoint.label,
+        sector: activeSignalPoint.sector,
+        lat: activeSignalPoint.lat,
+        lng: activeSignalPoint.lng
+      };
+    }
+
+    function updateSelectedOriginBadge() {
+      const orig = getActiveOriginData();
+      document.getElementById("selectedOriginBadge").textContent = orig.originLabel;
+    }
+
+    function populateSelects() {
+      const originSel = document.getElementById("originSelect");
+      const absSel = document.getElementById("absUnitSelect");
+      originSel.innerHTML = "";
+      absSel.innerHTML = "";
+
+      const groups = [
+        { key: "MANDORLO", label: "Via del Mandorlo · Piazza Belvedere · Schiera Est" },
+        { key: "CASACCIA", label: "Via della Casaccia · Blocco Nord" }
+      ];
+
+      groups.forEach((g) => {
+        const og1 = document.createElement("optgroup");
+        og1.label = g.label;
+
+        const og2 = document.createElement("optgroup");
+        og2.label = g.label;
+
+        GEO_DATASET.points.filter((p) => p.sector === g.key).forEach((pt) => {
+          const opt1 = document.createElement("option");
+          opt1.value = pt.id;
+          opt1.textContent = pt.code;
+          og1.appendChild(opt1);
+
+          if (!pt.type.includes("Varco") && !pt.type.includes("Confine")) {
+            const opt2 = document.createElement("option");
+            opt2.value = pt.code;
+            opt2.textContent = pt.code;
+            og2.appendChild(opt2);
+          }
+        });
+
+        originSel.appendChild(og1);
+        absSel.appendChild(og2);
+      });
+
+      selectPresetPoint("m-civ-1", { panMap: false, notify: false });
+    }
+
+    // --- DIRETRICE ---
+    function setDirection(deg, label) {
+      selectedDirectionDeg = Number(deg);
+      selectedDirectionLabel = label;
+
+      document.querySelectorAll("#compassGrid .dir-btn").forEach((b) => {
+        b.classList.toggle("active", Number(b.dataset.deg) === selectedDirectionDeg);
+      });
+      document.querySelectorAll(".shortcuts-row .chip-btn[data-deg]").forEach((c) => {
+        c.classList.toggle("active", c.dataset.label === selectedDirectionLabel);
+      });
+
+      document.getElementById("directionReadout").textContent = `${selectedDirectionLabel} (${selectedDirectionDeg}°)`;
+    }
+
+    function clearDirection() {
+      selectedDirectionDeg = null;
+      selectedDirectionLabel = "";
+      document.querySelectorAll(".dir-btn, .chip-btn").forEach((el) => el.classList.remove("active"));
+      document.getElementById("directionReadout").textContent = "Nessuna direttrice";
+    }
+
+    document.querySelectorAll("#compassGrid .dir-btn").forEach((btn) => {
+      btn.addEventListener("click", () => setDirection(btn.dataset.deg, btn.dataset.code));
+    });
+
+    document.querySelectorAll(".shortcuts-row .chip-btn[data-deg]").forEach((chip) => {
+      chip.addEventListener("click", () => setDirection(chip.dataset.deg, chip.dataset.label));
+    });
+
+    document.getElementById("btnClearDirection").addEventListener("click", clearDirection);
+    document.getElementById("originSelect").addEventListener("change", (e) => {
+      selectPresetPoint(e.target.value, { panMap: false, notify: false });
+    });
+
+    // --- SEGNALAZIONI, RISCONTRI RAPIDI & STORICO 24H ---
+    window.addAck = function (reportId, key, label) {
+      const rep = state.reports.find((r) => r.id === reportId);
+      if (!rep) return;
+      rep.acks[key] = (rep.acks[key] || 0) + 1;
+      if (key === "resolved" || key === "falseAlarm") {
+        rep.showArrow = false;
+        rep.archivedAt = Date.now();
+        state.reports = state.reports.filter((r) => r.id !== reportId);
+        state.archivedReports.unshift(rep);
+      }
+      saveState();
+      renderReports();
+      renderReportArrowsAndMarkers();
+      renderSectorPills();
+      const actor = currentSession ? ` [${currentSession.username}]` : "";
+      logBlackbox("RISCONTRO", `${label}${actor} su "${rep.category}" (${rep.originLabel})`);
+      showToast("Riscontro registrato: " + label);
+    };
+
+    window.focusReport = function (id, isArchived = false) {
+      const pool = isArchived ? state.archivedReports : state.reports;
+      const rep = pool.find((r) => r.id === id);
+      if (!rep) return;
+      switchTab("mapTab");
+      map.setView([rep.lat, rep.lng], 18);
+    };
+
+    window.deleteReport = function (id, isArchived = false) {
+      if (isArchived) {
+        state.archivedReports = state.archivedReports.filter((r) => r.id !== id);
+      } else {
+        state.reports = state.reports.filter((r) => r.id !== id);
+      }
+      saveState();
+      renderReports();
+      renderReportArrowsAndMarkers();
+      renderSectorPills();
+      showToast("Segnalazione rimossa");
+    };
+
+    function updateHistoryButtonLabel() {
+      pruneExpiredReports();
+      const histCount = state.archivedReports.filter((r) => shouldDisplaySector(r.sector)).length;
+      const btn = document.getElementById("btnToggleHistory24h");
+      btn.textContent = showHistory24h ? `Attive (${state.reports.filter((r) => shouldDisplaySector(r.sector)).length})` : `Storico 24h (${histCount})`;
+      btn.classList.toggle("active", showHistory24h);
+    }
+
+    function renderReports() {
+      pruneExpiredReports();
+      updateHistoryButtonLabel();
+      const listEl = document.getElementById("reportList");
+      const now = Date.now();
+
+      if (showHistory24h) {
+        document.getElementById("reportsCardTitle").textContent = "Storico Segnalazioni (Ultime 24h)";
+        const histVisible = state.archivedReports.filter((r) => shouldDisplaySector(r.sector));
+        document.getElementById("reportsCountLabel").textContent = `${histVisible.length} segnalazioni archiviate/scadute nelle 24h`;
+
+        if (histVisible.length === 0) {
+          listEl.innerHTML = `<div class="card-sub">Nessuna segnalazione scaduta o risolta nelle ultime 24 ore.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = histVisible
+          .map((r) => {
+            const statusReason =
+              (r.acks?.resolved || 0) > 0
+                ? `<span class="tag tag-ok">RISOLTO</span>`
+                : (r.acks?.falseAlarm || 0) > 0
+                ? `<span class="tag">FALSO ALLARME</span>`
+                : `<span class="tag tag-warn">TTL SCADUTO</span>`;
+
+            return `
+              <div class="report-item ${escapeHTML(r.severity)} archived">
+                <div class="report-top">
+                  <span class="report-title">${escapeHTML(r.category)}</span>
+                  ${statusReason}
+                </div>
+                <div class="report-meta">
+                  <strong>${escapeHTML(r.originLabel)}</strong> · Ore ${escapeHTML(r.time)} · GPS ${Number(r.lat).toFixed(5)}, ${Number(r.lng).toFixed(5)}
+                  ${r.directionLabel ? `<br/>Direttrice: <strong>${escapeHTML(r.directionLabel)}</strong> (${escapeHTML(r.directionDeg)}°)` : ""}
+                  ${r.plate ? `<br/>Dettagli: ${escapeHTML(r.plate)}` : ""}
+                  ${r.notes ? `<br/>${escapeHTML(r.notes)}` : ""}
+                </div>
+                <div class="report-actions">
+                  <button type="button" class="mini-btn" onclick="focusReport('${escapeAttrJS(r.id)}', true)">Centra su mappa</button>
+                  <button type="button" class="mini-btn" onclick="deleteReport('${escapeAttrJS(r.id)}', true)">Rimuovi</button>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+        return;
+      }
+
+      document.getElementById("reportsCardTitle").textContent = "Segnalazioni Attive (Entro TTL)";
+      const visible = state.reports.filter((r) => shouldDisplaySector(r.sector));
+      document.getElementById("reportsCountLabel").textContent = `${visible.length} segnalazioni visibili`;
+
+      if (visible.length === 0) {
+        listEl.innerHTML = `<div class="card-sub">Nessuna segnalazione attiva per il settore selezionato.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = visible
+        .map((r) => {
+          const sevBadge =
+            r.severity === "critico"
+              ? `<span class="tag tag-danger">CRITICO</span>`
+              : r.severity === "attenzione"
+              ? `<span class="tag tag-warn">ATTENZIONE</span>`
+              : `<span class="tag tag-ok">INFO</span>`;
+
+          const remMin = r.expiresAt ? Math.max(1, Math.ceil((r.expiresAt - now) / 60000)) : 60;
+
+          return `
+            <div class="report-item ${escapeHTML(r.severity)}">
+              <div class="report-top">
+                <span class="report-title">${escapeHTML(r.category)}</span>
+                ${sevBadge}
+              </div>
+              <div class="report-meta">
+                <strong>${escapeHTML(r.originLabel)}</strong> · Ore ${escapeHTML(r.time)} · TTL ${remMin}m · GPS ${Number(r.lat).toFixed(5)}, ${Number(r.lng).toFixed(5)}
+                ${r.directionLabel ? `<br/>Direttrice: <strong>${escapeHTML(r.directionLabel)}</strong> (${escapeHTML(r.directionDeg)}°)` : ""}
+                ${r.plate ? `<br/>Dettagli: ${escapeHTML(r.plate)}` : ""}
+                ${r.notes ? `<br/>${escapeHTML(r.notes)}` : ""}
+              </div>
+              <div class="ack-chips">
+                <button type="button" class="ack-btn" onclick="addAck('${escapeAttrJS(r.id)}','confirmed','Confermo ancora attivo')">Confermo ancora attivo (${r.acks.confirmed})</button>
+                <button type="button" class="ack-btn" onclick="addAck('${escapeAttrJS(r.id)}','lightsOn','Luci esterne accese')">Luci esterne accese (${r.acks.lightsOn})</button>
+                <button type="button" class="ack-btn" onclick="addAck('${escapeAttrJS(r.id)}','called112','112 avvisato')">112 avvisato (${r.acks.called112})</button>
+                <button type="button" class="ack-btn" onclick="addAck('${escapeAttrJS(r.id)}','resolved','Risolto')">Risolto (${r.acks.resolved})</button>
+                <button type="button" class="ack-btn" onclick="addAck('${escapeAttrJS(r.id)}','falseAlarm','Falso allarme')">Falso allarme (${r.acks.falseAlarm})</button>
+              </div>
+              <div class="report-actions">
+                <button type="button" class="mini-btn" onclick="focusReport('${escapeAttrJS(r.id)}', false)">Centra su mappa</button>
+                <button type="button" class="mini-btn" onclick="deleteReport('${escapeAttrJS(r.id)}', false)">Rimuovi</button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    document.getElementById("btnToggleHistory24h").addEventListener("click", () => {
+      showHistory24h = !showHistory24h;
+      renderReports();
+    });
+
+    document.getElementById("reportForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const orig = getActiveOriginData();
+      const severity = document.getElementById("severitySelect").value;
+      const category = document.getElementById("categorySelect").value;
+      const ttlMin = Number(document.getElementById("ttlSelect").value) || 60;
+      const plate = document.getElementById("plateInput").value.trim();
+      const notes = document.getElementById("notesInput").value.trim();
+      const now = Date.now();
+      const nowTime = new Date(now).toTimeString().slice(0, 5);
+
+      const newReport = {
+        id: "rep-" + now,
+        originId: orig.originId,
+        originLabel: orig.originLabel,
+        sector: orig.sector,
+        lat: orig.lat,
+        lng: orig.lng,
+        category,
+        severity,
+        plate,
+        directionDeg: selectedDirectionDeg,
+        directionLabel: selectedDirectionDeg !== null ? selectedDirectionLabel : "",
+        notes,
+        createdAt: now,
+        expiresAt: now + ttlMin * 60 * 1000,
+        archivedAt: null,
+        time: nowTime,
+        showArrow: true,
+        acks: { confirmed: 0, lightsOn: 0, called112: 0, resolved: 0, falseAlarm: 0 }
+      };
+
+      state.reports.unshift(newReport);
+      showHistory24h = false;
+      showAllArrows = true;
+      saveState();
+      renderReports();
+      renderReportArrowsAndMarkers();
+      renderSectorPills();
+      renderBlackboxAndFfooReport();
+      map.setView([orig.lat, orig.lng], 18);
+
+      const actor = currentSession ? ` (${currentSession.username})` : "";
+      logBlackbox(
+        "SEGNALAZIONE",
+        `${category} [${severity.toUpperCase()}]${actor} · ${orig.originLabel} (${orig.lat.toFixed(5)}, ${orig.lng.toFixed(5)})` +
+          (selectedDirectionDeg !== null ? ` · Direttrice ${selectedDirectionLabel} (${selectedDirectionDeg}°)` : "")
+      );
+
+      document.getElementById("plateInput").value = "";
+      document.getElementById("notesInput").value = "";
+      clearDirection();
+      if (activeSignalPoint && activeSignalPoint.mode !== "PRESET") {
+        selectPresetPoint(activeSignalPoint.pointId, { panMap: false, notify: false });
+      }
+      showToast("Segnalazione pubblicata");
+    });
+
+    document.getElementById("btnToggleArrows").addEventListener("click", () => {
+      showAllArrows = !showAllArrows;
+      renderReportArrowsAndMarkers();
+      document.getElementById("btnToggleArrows").textContent = showAllArrows ? "Nascondi Frecce" : "Mostra Frecce";
+    });
+
+    // --- CUSTODI & ASSENZE ---
+    window.triggerEmptyHouseAlert = function (absId) {
+      const abs = state.absences.find((a) => a.id === absId);
+      if (!abs) return;
+      state.alarmActive = true;
+      state.alarmSector = abs.sector || null;
+      state.alarmMessage = `ALLERTA CASA VUOTA (${abs.sector}) — Abitazione: ${abs.unitLabel} · Custode: ${abs.custodian} — Contattare 112 se riscontrata intrusione.`;
+      saveState();
+      syncAlarmUI();
+      renderSectorPills();
+      playAlarmFeedback();
+      logBlackbox("ALLERTA CASA VUOTA", state.alarmMessage);
+      showToast("Allerta Casa Vuota attivata");
+    };
+
+    window.deleteAbsence = function (id) {
+      state.absences = state.absences.filter((a) => a.id !== id);
+      saveState();
+      renderAbsences();
+      showToast("Presidio assenza rimosso");
+    };
+
+    function renderAbsences() {
+      const el = document.getElementById("absenceList");
+      if (state.absences.length === 0) {
+        el.innerHTML = `<div class="card-sub">Nessuna assenza attiva registrata.</div>`;
+        return;
+      }
+
+      const _d = new Date();
+      const _pad = (n) => String(n).padStart(2, "0");
+      const nowIso = `${_d.getFullYear()}-${_pad(_d.getMonth() + 1)}-${_pad(_d.getDate())}T${_pad(_d.getHours())}:${_pad(_d.getMinutes())}`;
+      el.innerHTML = state.absences
+        .map((a) => {
+          const expired = a.to && a.to < nowIso;
+          return `
+            <div class="info-row">
+              <div>
+                <strong>${escapeHTML(a.unitLabel)}</strong>
+                <span class="tag ${expired ? "tag-warn" : "tag-ok"}">${expired ? "Scaduta" : "Attiva"}</span>
+                <div class="card-sub">Finestra: ${escapeHTML(a.from.replace("T", " "))} → ${escapeHTML(a.to.replace("T", " "))}</div>
+                <div class="card-sub">Custode: <strong>${escapeHTML(a.custodian)}</strong></div>
+                ${a.privateNote ? `<div class="card-sub">Note riservate: ${escapeHTML(a.privateNote)}</div>` : ""}
+                <div class="report-actions">
+                  <button type="button" class="mini-btn mini-btn-danger" onclick="triggerEmptyHouseAlert('${escapeAttrJS(a.id)}')">Allerta Casa Vuota</button>
+                  <button type="button" class="mini-btn" onclick="deleteAbsence('${escapeAttrJS(a.id)}')">Elimina</button>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function setDefaultAbsenceDates() {
+      const fromEl = document.getElementById("absFrom");
+      const toEl = document.getElementById("absTo");
+      if (!fromEl || !toEl) return;
+      const pad = (n) => String(n).padStart(2, "0");
+      const toLocalInput = (d) =>
+        `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      const start = new Date();
+      start.setMinutes(0, 0, 0);
+      const end = new Date(start.getTime() + 3 * 24 * 60 * 60 * 1000);
+      if (!fromEl.value) fromEl.value = toLocalInput(start);
+      if (!toEl.value) toEl.value = toLocalInput(end);
+    }
+
+    document.getElementById("absenceForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const unitLabel = document.getElementById("absUnitSelect").value;
+      const from = document.getElementById("absFrom").value;
+      const to = document.getElementById("absTo").value;
+      const custodian = document.getElementById("absCustodian").value.trim();
+      const privateNote = document.getElementById("absPrivateNote").value.trim();
+
+      if (!from || !to || new Date(to).getTime() <= new Date(from).getTime()) {
+        showToast("La data/ora di rientro deve essere successiva alla partenza");
+        return;
+      }
+      if (!custodian) {
+        showToast("Indica un custode o vicino referente");
+        return;
+      }
+
+      const sector = unitLabel.includes("Casaccia") ? "CASACCIA" : "MANDORLO";
+
+      state.absences.unshift({
+        id: "abs-" + Date.now(),
+        unitLabel,
+        sector,
+        from,
+        to,
+        custodian,
+        privateNote
+      });
+      saveState();
+      renderAbsences();
+      logBlackbox("ASSENZA/CUSTODE", `Assenza ${unitLabel} fino al ${to.replace("T", " ")} · Custode: ${custodian}`);
+      e.target.reset();
+      setDefaultAbsenceDates();
+      showToast("Presidio assenza salvato");
+    });
+
+    // --- SCATOLA NERA, REPORT FFOO & TELECAMERE OPT-IN ---
+    function buildFfooReportText() {
+      const optInCams = GEO_DATASET.points
+        .filter((p) => p.optInCamera)
+        .map((p) => `- ${p.optInCamera} presso ${p.code} (${p.lat.toFixed(5)}, ${p.lng.toFixed(5)})`);
+
+      const lines = [
+        "REPORT OPERATIVO SICUREZZA PERIMETRALE — BIBBONA (LI)",
+        "Comparto: Via del Mandorlo / Piazza Belvedere / Via della Casaccia (Blocco Nord)",
+        `Generato il: ${new Date().toLocaleString("it-IT")}`,
+        `Operatore sessione: ${currentSession ? `${currentSession.username} (${currentSession.role})` : "N/D"}`,
+        `Stato allarme attivo: ${state.alarmActive ? state.alarmMessage : "Nessuno"}`,
+        "",
+        "--- SEGNALAZIONI ATTIVE ---"
+      ];
+
+      if (state.reports.length === 0) {
+        lines.push("Nessuna segnalazione attiva.");
+      } else {
+        state.reports.forEach((r, idx) => {
+          lines.push(
+            `${idx + 1}. [${r.time}] ${r.category} (${r.severity.toUpperCase()}) | Punto: ${r.originLabel} | GPS: ${r.lat.toFixed(5)}, ${r.lng.toFixed(5)}`
+          );
+          if (r.directionLabel) lines.push(`   Direttrice: ${r.directionLabel} (${r.directionDeg}°)`);
+          if (r.plate) lines.push(`   Dettagli: ${r.plate}`);
+          if (r.notes) lines.push(`   Note: ${r.notes}`);
+          lines.push(
+            `   Riscontri: Conferme=${r.acks.confirmed}, Luci=${r.acks.lightsOn}, 112=${r.acks.called112}, Risolto=${r.acks.resolved}, FalsoAllarme=${r.acks.falseAlarm}`
+          );
+        });
+      }
+
+      lines.push("", "--- TELECAMERE PRIVATE ADIACENTI DICHIARATE (OPT-IN · SOLO RISCONTRO ORARIO, NO VIDEO) ---");
+      lines.push(...optInCams);
+
+      return lines.join("\n");
+    }
+
+    function renderBlackboxAndFfooReport() {
+      document.getElementById("ffooReportPreview").textContent = buildFfooReportText();
+
+      const bbEl = document.getElementById("blackboxList");
+      bbEl.innerHTML = state.blackbox
+        .map(
+          (b) => `
+          <div class="info-row">
+            <div>
+              <span class="tag">${escapeHTML(b.type)}</span> <span class="card-sub">${escapeHTML(b.ts)}</span>
+              <div style="margin-top:4px;">${escapeHTML(b.text)}</div>
+            </div>
+          </div>
+        `
+        )
+        .join("");
+
+      const camEl = document.getElementById("cameraOptInList");
+      const cams = GEO_DATASET.points.filter((p) => p.optInCamera);
+      camEl.innerHTML = cams
+        .map(
+          (c) => `
+          <div class="info-row">
+            <div>
+              <strong>${escapeHTML(c.optInCamera)}</strong>
+              <div class="card-sub">${escapeHTML(c.code)} · GPS ${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}</div>
+            </div>
+            <span class="tag tag-ok">Opt-In · No Stream</span>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    document.getElementById("btnCopyFfooReport").addEventListener("click", () => {
+      const txt = buildFfooReportText();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard
+          .writeText(txt)
+          .then(() => showToast("Report FFOO copiato negli appunti"))
+          .catch(() => showToast("Seleziona e copia il testo dal riquadro"));
+      } else {
+        showToast("Seleziona e copia il testo dal riquadro");
+      }
+    });
+
+    // --- ALLARME PERIMETRO 2 SECONDI ---
+    const alarmBtn = document.getElementById("alarmHoldBtn");
+    const alarmFill = document.getElementById("alarmHoldFill");
+    const alarmLabel = document.getElementById("alarmHoldLabel");
+    let holdTimer = null;
+    let holdStart = 0;
+
+    function startAlarmHold() {
+      if (state.alarmActive) return;
+      if (holdTimer) {
+        clearInterval(holdTimer);
+        holdTimer = null;
+      }
+      holdStart = performance.now();
+      alarmFill.style.width = "0%";
+      alarmLabel.textContent = "TIENI PREMUTO (2.0s)...";
+
+      holdTimer = setInterval(() => {
+        const elapsed = performance.now() - holdStart;
+        const pct = Math.min(100, (elapsed / 2000) * 100);
+        alarmFill.style.width = pct + "%";
+        const rem = Math.max(0, (2000 - elapsed) / 1000).toFixed(1);
+        alarmLabel.textContent = `ALLARME TRA ${rem}s...`;
+
+        if (elapsed >= 2000) {
+          clearInterval(holdTimer);
+          holdTimer = null;
+          triggerPerimeterAlarm();
+        }
+      }, 40);
+    }
+
+    function cancelAlarmHold() {
+      if (holdTimer) {
+        clearInterval(holdTimer);
+        holdTimer = null;
+      }
+      if (!state.alarmActive) {
+        alarmFill.style.width = "0%";
+        alarmLabel.textContent = "ALLARME PERIMETRO (2s)";
+      }
+    }
+
+    function triggerPerimeterAlarm() {
+      state.alarmActive = true;
+      state.alarmSector = state.myComplex || null;
+      const who = currentSession ? ` · Operatore: ${currentSession.username}` : "";
+      state.alarmMessage = `ALLARME PERIMETRO ATTIVATO alle ${new Date().toLocaleTimeString("it-IT")} (${state.myComplex})${who} — Contattare 112 se necessario.`;
+      saveState();
+      syncAlarmUI();
+      renderSectorPills();
+      playAlarmFeedback();
+      logBlackbox("ALLARME PERIMETRO", state.alarmMessage);
+      showToast("ALLARME PERIMETRO ATTIVATO");
+    }
+
+    function stopPerimeterAlarm() {
+      state.alarmActive = false;
+      state.alarmSector = null;
+      state.alarmMessage = "";
+      alarmFill.style.width = "0%";
+      saveState();
+      syncAlarmUI();
+      renderSectorPills();
+      const who = currentSession ? ` da ${currentSession.username}` : "";
+      logBlackbox("ALLARME PERIMETRO", `Allarme perimetrale disattivato${who}.`);
+      showToast("Allarme disattivato");
+    }
+
+    function syncAlarmUI() {
+      const banner = document.getElementById("alarmBanner");
+      const dot = document.getElementById("statusDot");
+      if (state.alarmActive) {
+        banner.classList.add("active");
+        document.getElementById("alarmBannerText").textContent = state.alarmMessage;
+        alarmLabel.textContent = "ALLARME ATTIVO";
+        alarmFill.style.width = "100%";
+        dot.style.background = "#ef4444";
+        dot.style.boxShadow = "0 0 12px #ef4444";
+      } else {
+        banner.classList.remove("active");
+        alarmLabel.textContent = "ALLARME PERIMETRO (2s)";
+        alarmFill.style.width = "0%";
+        dot.style.background = "#22c55e";
+        dot.style.boxShadow = "0 0 10px #22c55e";
+      }
+    }
+
+    alarmBtn.addEventListener("pointerdown", startAlarmHold);
+    alarmBtn.addEventListener("pointerleave", cancelAlarmHold);
+    window.addEventListener("pointerup", cancelAlarmHold);
+    window.addEventListener("pointercancel", cancelAlarmHold);
+    document.getElementById("btnStopAlarm").addEventListener("click", stopPerimeterAlarm);
+
+    // --- PANNELLO GESTORE UTENTI & CAMBIO PASSWORD AUTONOMO ---
+    function renderUsersPanel() {
+      if (!currentSession || currentSession.role !== "GESTORE") return;
+      const listEl = document.getElementById("usersList");
+      document.getElementById("usersCountLabel").textContent = `${usersList.length} utenti registrati`;
+
+      const sectorLabels = {
+        BOTH: "Mandorlo + Casaccia",
+        MANDORLO: "Via del Mandorlo",
+        CASACCIA: "Via della Casaccia"
+      };
+
+      listEl.innerHTML = usersList
+        .map((u) => {
+          const isSelf = currentSession && u.id === currentSession.userId;
+          const roleTag =
+            u.role === "GESTORE"
+              ? `<span class="tag tag-accent">GESTORE</span>`
+              : `<span class="tag">UTENTE</span>`;
+          const statusTag =
+            u.active !== false
+              ? `<span class="tag tag-ok">Attivo</span>`
+              : `<span class="tag tag-warn">Sospeso</span>`;
+
+          return `
+            <div class="info-row">
+              <div>
+                <strong>${escapeHTML(u.username)}</strong> ${isSelf ? `<span class="tag tag-accent">Tu</span>` : ""} · ${roleTag} ${statusTag}
+                <div class="card-sub">${escapeHTML(u.label)} · Settore: <strong>${escapeHTML(sectorLabels[u.sector] || u.sector)}</strong> · Creato: ${escapeHTML(u.createdAt || "-")}</div>
+                <div class="report-actions">
+                  <button type="button" class="mini-btn mini-btn-accent" onclick="openResetPwdModal('${escapeAttrJS(u.id)}')">Cambia Password</button>
+                  <button type="button" class="mini-btn" onclick="toggleUserStatus('${escapeAttrJS(u.id)}')">${u.active !== false ? "Sospendi" : "Attiva"}</button>
+                  <button type="button" class="mini-btn mini-btn-danger" onclick="deleteUserAccount('${escapeAttrJS(u.id)}')">Elimina</button>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function countActiveManagers() {
+      return usersList.filter((u) => u.role === "GESTORE" && u.active !== false).length;
+    }
+
+    window.openResetPwdModal = function (userId) {
+      if (!currentSession || currentSession.role !== "GESTORE") return;
+      const target = usersList.find((u) => u.id === userId);
+      if (!target) return;
+      document.getElementById("resetPwdUserId").value = target.id;
+      document.getElementById("resetPwdTargetLabel").textContent = `Utente: ${target.username} (${target.label})`;
+      const inp = document.getElementById("resetPwdInput");
+      inp.value = "";
+      inp.type = "password";
+      document.getElementById("btnToggleResetPwd").textContent = "Mostra";
+      document.getElementById("resetPwdModal").classList.add("open");
+    };
+
+    window.toggleUserStatus = function (userId) {
+      if (!currentSession || currentSession.role !== "GESTORE") return;
+      const target = usersList.find((u) => u.id === userId);
+      if (!target) return;
+
+      if (target.id === currentSession.userId) {
+        showToast("Non puoi sospendere il tuo account attivo");
+        return;
+      }
+      if (target.role === "GESTORE" && target.active !== false && countActiveManagers() <= 1) {
+        showToast("Impossibile sospendere l'ultimo Gestore attivo");
+        return;
+      }
+
+      target.active = target.active === false ? true : false;
+      saveUsers();
+      renderUsersPanel();
+      const statoStr = target.active ? "riattivato" : "sospeso";
+      logBlackbox("UTENTI", `Account "${target.username}" ${statoStr} da ${currentSession.username}.`);
+      showToast(`Utente ${target.username} ${statoStr}`);
+    };
+
+    window.deleteUserAccount = function (userId) {
+      if (!currentSession || currentSession.role !== "GESTORE") return;
+      const target = usersList.find((u) => u.id === userId);
+      if (!target) return;
+
+      if (target.id === currentSession.userId) {
+        showToast("Non puoi eliminare l'utente attualmente loggato");
+        return;
+      }
+      if (target.role === "GESTORE" && target.active !== false && countActiveManagers() <= 1) {
+        showToast("Impossibile eliminare l'ultimo Gestore attivo");
+        return;
+      }
+      if (!confirm(`Confermi l'eliminazione definitiva dell'utente "${target.username}"?`)) return;
+
+      usersList = usersList.filter((u) => u.id !== userId);
+      saveUsers();
+      renderUsersPanel();
+      logBlackbox("UTENTI", `Eliminato account "${target.username}" da ${currentSession.username}.`);
+      showToast(`Utente ${target.username} eliminato`);
+    };
+
+    // Cambio password autonomo utente loggato
+    document.getElementById("btnOpenSelfPwd").addEventListener("click", () => {
+      if (!currentSession) return;
+      document.getElementById("selfPwdUserLabel").textContent = `Account attivo: ${currentSession.username}`;
+      document.getElementById("selfPwdForm").reset();
+      document.getElementById("selfPwdModal").classList.add("open");
+    });
+
+    document.getElementById("btnCloseSelfPwdModal").addEventListener("click", () => {
+      document.getElementById("selfPwdModal").classList.remove("open");
+    });
+
+    document.getElementById("selfPwdForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentSession) return;
+      const curPwd = document.getElementById("selfCurrentPwd").value;
+      const newPwd = document.getElementById("selfNewPwd").value;
+      const confPwd = document.getElementById("selfConfirmPwd").value;
+
+      if (newPwd.length < 6) {
+        showToast("La nuova password deve avere almeno 6 caratteri");
+        return;
+      }
+      if (newPwd !== confPwd) {
+        showToast("La conferma password non coincide");
+        return;
+      }
+
+      const acc = usersList.find((u) => u.id === currentSession.userId);
+      if (!acc) return;
+
+      const curHash = await hashPassword(curPwd);
+      if (curHash !== acc.passwordHash) {
+        showToast("Password attuale non corretta");
+        return;
+      }
+
+      acc.passwordHash = await hashPassword(newPwd);
+      saveUsers();
+      document.getElementById("selfPwdModal").classList.remove("open");
+      logBlackbox("UTENTI", `Password aggiornata autonomamente da "${acc.username}".`);
+      showToast("Password personale aggiornata");
+    });
+
+    // Eventi Form Login & Gestore
+    document.getElementById("btnToggleLoginPwd").addEventListener("click", () => {
+      const inp = document.getElementById("loginPassword");
+      const btn = document.getElementById("btnToggleLoginPwd");
+      const show = inp.type === "password";
+      inp.type = show ? "text" : "password";
+      btn.textContent = show ? "Nascondi" : "Mostra";
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById("loginErrorBox");
+      errBox.classList.remove("show");
+
+      const rawUser = document.getElementById("loginUsername").value.trim();
+      const rawPwd = document.getElementById("loginPassword").value;
+
+      if (!rawUser || !rawPwd) {
+        errBox.textContent = "Inserisci username e password.";
+        errBox.classList.add("show");
+        return;
+      }
+
+      const candidate = usersList.find((u) => u.username.toLowerCase() === rawUser.toLowerCase());
+      if (!candidate) {
+        errBox.textContent = "Credenziali non valide. Verifica username e password.";
+        errBox.classList.add("show");
+        return;
+      }
+
+      if (candidate.active === false) {
+        errBox.textContent = "Account sospeso. Contatta il Gestore del condominio.";
+        errBox.classList.add("show");
+        return;
+      }
+
+      const inputHash = await hashPassword(rawPwd);
+      if (inputHash !== candidate.passwordHash) {
+        errBox.textContent = "Credenziali non valide. Verifica username e password.";
+        errBox.classList.add("show");
+        return;
+      }
+
+      const sessionObj = {
+        userId: candidate.id,
+        username: candidate.username,
+        label: candidate.label,
+        role: candidate.role,
+        sector: candidate.sector,
+        expiresAt: Date.now() + 8 * 60 * 60 * 1000
+      };
+
+      unlockAppForSession(sessionObj, true);
+      showToast(`Benvenuto, ${candidate.username}`);
+    });
+
+    document.getElementById("btnLogout").addEventListener("click", () => {
+      if (currentSession) {
+        logBlackbox("ACCESSO", `Logout effettuato da "${currentSession.username}".`);
+      }
+      lockAppToLogin();
+    });
+
+    document.getElementById("btnToggleNewUserPwd").addEventListener("click", () => {
+      const inp = document.getElementById("newUserPassword");
+      const btn = document.getElementById("btnToggleNewUserPwd");
+      const show = inp.type === "password";
+      inp.type = show ? "text" : "password";
+      btn.textContent = show ? "Nascondi" : "Mostra";
+    });
+
+    document.getElementById("btnGenerateUserPwd").addEventListener("click", () => {
+      const pwd = generateSecurePassword(12);
+      const inp = document.getElementById("newUserPassword");
+      inp.value = pwd;
+      inp.type = "text";
+      document.getElementById("btnToggleNewUserPwd").textContent = "Nascondi";
+      document.getElementById("generatedPwdText").textContent = pwd;
+      document.getElementById("generatedPwdBox").classList.add("show");
+    });
+
+    document.getElementById("btnCopyGeneratedPwd").addEventListener("click", () => {
+      const pwd = document.getElementById("generatedPwdText").textContent;
+      if (pwd && navigator.clipboard) {
+        navigator.clipboard.writeText(pwd).then(() => showToast("Password copiata negli appunti"));
+      }
+    });
+
+    document.getElementById("createUserForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentSession || currentSession.role !== "GESTORE") {
+        showToast("Operazione non autorizzata");
+        return;
+      }
+
+      const username = document.getElementById("newUserUsername").value.trim();
+      const label = document.getElementById("newUserLabel").value.trim();
+      const role = document.getElementById("newUserRole").value;
+      const sector = document.getElementById("newUserSector").value;
+      const pwd = document.getElementById("newUserPassword").value;
+
+      if (!username || !label || pwd.length < 6) {
+        showToast("Compila tutti i campi (password minimo 6 caratteri)");
+        return;
+      }
+
+      if (usersList.some((u) => u.username.toLowerCase() === username.toLowerCase())) {
+        showToast("Username già esistente: scegline un altro");
+        return;
+      }
+
+      const pwdHash = await hashPassword(pwd);
+      const newUser = {
+        id: "usr-" + Date.now(),
+        username,
+        label,
+        role: role === "GESTORE" ? "GESTORE" : "UTENTE",
+        sector: ["BOTH", "MANDORLO", "CASACCIA"].includes(sector) ? sector : "BOTH",
+        active: true,
+        passwordHash: pwdHash,
+        createdAt: new Date().toLocaleDateString("it-IT")
+      };
+
+      usersList.push(newUser);
+      saveUsers();
+      renderUsersPanel();
+      logBlackbox("UTENTI", `Creato nuovo utente "${username}" [Ruolo: ${newUser.role}, Settore: ${newUser.sector}] da ${currentSession.username}.`);
+
+      e.target.reset();
+      document.getElementById("newUserPassword").type = "password";
+      document.getElementById("btnToggleNewUserPwd").textContent = "Mostra";
+      document.getElementById("generatedPwdBox").classList.remove("show");
+      showToast(`Utente "${username}" creato`);
+    });
+
+    // Modale Reset Password
+    document.getElementById("btnCloseResetModal").addEventListener("click", () => {
+      document.getElementById("resetPwdModal").classList.remove("open");
+    });
+
+    ["resetPwdModal", "selfPwdModal"].forEach((modalId) => {
+      const backdrop = document.getElementById(modalId);
+      if (backdrop) {
+        backdrop.addEventListener("click", (ev) => {
+          if (ev.target === backdrop) backdrop.classList.remove("open");
+        });
+      }
+    });
+
+    window.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") {
+        document.getElementById("resetPwdModal").classList.remove("open");
+        document.getElementById("selfPwdModal").classList.remove("open");
+      }
+    });
+
+    document.getElementById("btnToggleResetPwd").addEventListener("click", () => {
+      const inp = document.getElementById("resetPwdInput");
+      const btn = document.getElementById("btnToggleResetPwd");
+      const show = inp.type === "password";
+      inp.type = show ? "text" : "password";
+      btn.textContent = show ? "Nascondi" : "Mostra";
+    });
+
+    document.getElementById("btnGenResetPwd").addEventListener("click", () => {
+      const pwd = generateSecurePassword(12);
+      const inp = document.getElementById("resetPwdInput");
+      inp.value = pwd;
+      inp.type = "text";
+      document.getElementById("btnToggleResetPwd").textContent = "Nascondi";
+    });
+
+    document.getElementById("btnCopyResetPwd").addEventListener("click", () => {
+      const pwd = document.getElementById("resetPwdInput").value;
+      if (pwd && navigator.clipboard) {
+        navigator.clipboard.writeText(pwd).then(() => showToast("Nuova password copiata"));
+      }
+    });
+
+    document.getElementById("resetPwdForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentSession || currentSession.role !== "GESTORE") return;
+
+      const userId = document.getElementById("resetPwdUserId").value;
+      const newPwd = document.getElementById("resetPwdInput").value;
+      if (newPwd.length < 6) {
+        showToast("La password deve avere almeno 6 caratteri");
+        return;
+      }
+
+      const target = usersList.find((u) => u.id === userId);
+      if (!target) return;
+
+      target.passwordHash = await hashPassword(newPwd);
+      saveUsers();
+      document.getElementById("resetPwdModal").classList.remove("open");
+      logBlackbox("UTENTI", `Password reimpostata per "${target.username}" da ${currentSession.username}.`);
+      showToast(`Password aggiornata per ${target.username}`);
+    });
+
+    // --- TABS, FILTRI, EXPORT / IMPORT & RESET ---
+    function switchTab(tabId) {
+      if (tabId === "usersTab" && (!currentSession || currentSession.role !== "GESTORE")) {
+        showToast("Accesso riservato al ruolo GESTORE");
+        return;
+      }
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabId));
+      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === tabId));
+      if (tabId === "mapTab") setTimeout(() => map.invalidateSize(), 60);
+      if (tabId === "blackboxTab") renderBlackboxAndFfooReport();
+      if (tabId === "usersTab") renderUsersPanel();
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    function applyZoomForVisibility() {
+      if (state.visibilityFilter === "MANDORLO") {
+        map.setView(GEO_DATASET.sectors.MANDORLO.center, 18);
+      } else if (state.visibilityFilter === "CASACCIA") {
+        map.setView(GEO_DATASET.sectors.CASACCIA.center, 18);
+      } else {
+        if (!hasLeaflet) return;
+        const bounds = L.latLngBounds([
+          ...GEO_DATASET.sectors.MANDORLO.polygon,
+          ...GEO_DATASET.sectors.CASACCIA.polygon
+        ]);
+        map.fitBounds(bounds.pad(0.12), { maxZoom: 18 });
+      }
+    }
+
+    document.getElementById("myComplexSelect").addEventListener("change", (e) => {
+      state.myComplex = e.target.value;
+      saveState();
+      renderMapGeometry();
+      renderReports();
+      showToast("Complesso impostato");
+    });
+
+    document.getElementById("visibilityFilter").addEventListener("change", (e) => {
+      state.visibilityFilter = e.target.value;
+      if (
+        state.visibilityFilter !== "BOTH" &&
+        activeSignalPoint &&
+        activeSignalPoint.sector !== state.visibilityFilter
+      ) {
+        const firstInSector = GEO_DATASET.points.find((p) => p.sector === state.visibilityFilter);
+        if (firstInSector) {
+          selectPresetPoint(firstInSector.id, { panMap: false, notify: false });
+        }
+      }
+      saveState();
+      renderMapGeometry();
+      renderReports();
+      applyZoomForVisibility();
+    });
+
+    document.getElementById("mapLayerSelect").addEventListener("change", (e) => {
+      state.mapLayer = e.target.value;
+      saveState();
+      if (state.mapLayer === "satellite") {
+        map.removeLayer(osmLayer);
+        map.addLayer(esriSatLayer);
+      } else {
+        map.removeLayer(esriSatLayer);
+        map.addLayer(osmLayer);
+      }
+    });
+
+    document.getElementById("btnFitBounds").addEventListener("click", () => {
+      applyZoomForVisibility();
+      if (map.getZoom() < 18) map.setZoom(18);
+    });
+
+    document.getElementById("btnExportJson").addEventListener("click", () => {
+      const payload = {
+        version: "6.0",
+        exportedAt: new Date().toISOString(),
+        exportedBy: currentSession ? currentSession.username : "N/D",
+        comune: "Bibbona (LI)",
+        perimeter: ["Via del Mandorlo / Piazza Belvedere / Schiera Est", "Via della Casaccia / Blocco Nord"],
+        activeAlarm: state.alarmActive ? state.alarmMessage : null,
+        ffooReportText: buildFfooReportText(),
+        stateData: state
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `guardia-mandorlo-casaccia-v6-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      logBlackbox("EXPORT", `Esportato file JSON v6 da ${currentSession ? currentSession.username : "operatore"}.`);
+      showToast("JSON esportato");
+    });
+
+    const importFileInput = document.getElementById("importJsonInput");
+    document.getElementById("btnImportJson").addEventListener("click", () => {
+      importFileInput.value = "";
+      importFileInput.click();
+    });
+
+    importFileInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ""));
+          const rawStateCandidate = parsed && typeof parsed === "object" && parsed.stateData && typeof parsed.stateData === "object"
+            ? parsed.stateData
+            : parsed;
+          if (!rawStateCandidate || typeof rawStateCandidate !== "object" || (!Array.isArray(rawStateCandidate.reports) && !Array.isArray(rawStateCandidate.absences))) {
+            showToast("File JSON non valido o privo di dati operativi");
+            return;
+          }
+          state = sanitizeState(rawStateCandidate);
+          saveState();
+          syncAllUI();
+          applyZoomForVisibility();
+          logBlackbox("IMPORT", `Ripristinato backup JSON da "${file.name}" (${currentSession ? currentSession.username : "operatore"}).`);
+          showToast("Backup JSON importato correttamente");
+        } catch (err) {
+          showToast("Errore nella lettura del file JSON");
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById("btnResetDemo").addEventListener("click", () => {
+      if (!confirm("Ripristinare i dati operativi demo (segnalazioni, assenze, scatola nera)? Gli account utenti resteranno intatti.")) {
+        return;
+      }
+      state = createDefaultState();
+      showHistory24h = false;
+      selectPresetPoint("m-civ-1", { panMap: false, notify: false });
+      saveState();
+      syncAllUI();
+      applyZoomForVisibility();
+      showToast("Dati demo v6 ripristinati");
+    });
+
+    function syncAllUI() {
+      pruneExpiredReports();
+      document.getElementById("myComplexSelect").value = state.myComplex;
+      document.getElementById("visibilityFilter").value = state.visibilityFilter;
+      document.getElementById("mapLayerSelect").value = state.mapLayer;
+      if (state.mapLayer === "satellite") {
+        if (!map.hasLayer(esriSatLayer)) map.addLayer(esriSatLayer);
+        if (map.hasLayer(osmLayer)) map.removeLayer(osmLayer);
+      } else {
+        if (!map.hasLayer(osmLayer)) map.addLayer(osmLayer);
+        if (map.hasLayer(esriSatLayer)) map.removeLayer(esriSatLayer);
+      }
+      syncAlarmUI();
+      renderSectorPills();
+      renderMapGeometry();
+      renderReports();
+      renderAbsences();
+      renderBlackboxAndFfooReport();
+      if (currentSession && currentSession.role === "GESTORE") {
+        renderUsersPanel();
+      }
+    }
+
+    // Controllo periodico scadenze TTL segnalazioni (ogni 30 secondi)
+    setInterval(() => {
+      if (currentSession) {
+        pruneExpiredReports();
+        renderReports();
+      }
+    }, 30000);
+
+    // Avvio
+    populateSelects();
+    setDefaultAbsenceDates();
+    initUsersAndAuth();
+  </script>
+
+  <script>
+    /**
+     * =========================================================================
+     * ESTENSIONE UX ADDITIVA (ZERO REGRESSIONI)
+     * - Usa solo la chiave separata 'guardia_mandorlo_casaccia_v6_ux_prefs'
+     * - Non altera stato, storage o funzioni originali
+     * =========================================================================
+     */
+    (function initUxEnhancements() {
+      const UX_PREFS_KEY = "guardia_mandorlo_casaccia_v6_ux_prefs";
+
+      function loadUxPrefs() {
+        try {
+          const raw = localStorage.getItem(UX_PREFS_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (p && typeof p === "object") return p;
+          }
+        } catch (e) {}
+        return {
+          checklist: {
+            gateMandorlo: false,
+            lightsBelvedere: false,
+            pathCasaccia: false,
+            emptyHousesChecked: false
+          },
+          lastCheckTime: ""
+        };
+      }
+
+      let uxPrefs = loadUxPrefs();
+      function saveUxPrefs() {
+        try {
+          localStorage.setItem(UX_PREFS_KEY, JSON.stringify(uxPrefs));
+        } catch (e) {}
+      }
+
+      // 1. Toggle Guida Rapida 30s & Cassetto Strumenti/Backup
+      const guideDrawer = document.getElementById("uxGuideDrawer");
+      const toolsDrawer = document.getElementById("uxToolsDrawer");
+
+      document.getElementById("uxBtnToggleGuide").addEventListener("click", () => {
+        guideDrawer.classList.toggle("app-hidden");
+        if (!guideDrawer.classList.contains("app-hidden")) {
+          toolsDrawer.classList.add("app-hidden");
+        }
+      });
+
+      document.getElementById("uxBtnCloseGuide").addEventListener("click", () => {
+        guideDrawer.classList.add("app-hidden");
+      });
+
+      document.getElementById("uxBtnToggleTools").addEventListener("click", () => {
+        toolsDrawer.classList.toggle("app-hidden");
+        if (!toolsDrawer.classList.contains("app-hidden")) {
+          guideDrawer.classList.add("app-hidden");
+        }
+      });
+
+      // 2. Scroll rapido al modulo segnalazione
+      document.getElementById("uxBtnQuickScrollReport").addEventListener("click", () => {
+        switchTab("mapTab");
+        const card = document.getElementById("uxReportFormCard");
+        if (card) {
+          card.scrollIntoView({ behavior: "smooth", block: "start" });
+          const sel = document.getElementById("originSelect");
+          if (sel) sel.focus({ preventScroll: true });
+        }
+      });
+
+      // 3. Tasti Precompilazione Lampo 1-Tap
+      document.querySelectorAll(".ux-preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const cat = btn.getAttribute("data-preset-cat");
+          const sev = btn.getAttribute("data-preset-sev");
+          const note = btn.getAttribute("data-preset-note");
+          if (cat) document.getElementById("categorySelect").value = cat;
+          if (sev) document.getElementById("severitySelect").value = sev;
+          const notesEl = document.getElementById("notesInput");
+          if (note && !notesEl.value.trim()) {
+            notesEl.value = note;
+          }
+          showToast("Modulo precompilato: controlla il civico e premi Pubblica");
+          const submitBtn = document.querySelector("#reportForm button[type='submit']");
+          if (submitBtn) submitBtn.focus({ preventScroll: true });
+        });
+      });
+
+      // 4. Auto-selezione civico più vicino integrata nel gestore GPS principale
+
+      // 5. Condivisione immediata su WhatsApp per ogni segnalazione attiva e per l'Allarme Perimetro
+      function openWhatsAppWithText(messageText) {
+        const encoded = encodeURIComponent(messageText);
+        const url = `https://wa.me/?text=${encoded}`;
+        window.open(url, "_blank", "noopener");
+      }
+
+      window.uxShareReportWhatsApp = function (reportId) {
+        const rep = state.reports.find((r) => r.id === reportId) || state.archivedReports.find((r) => r.id === reportId);
+        if (!rep) return;
+        const mapsLink = `https://www.google.com/maps?q=${Number(rep.lat).toFixed(5)},${Number(rep.lng).toFixed(5)}`;
+        const lines = [
+          `*AVVISO VICINATO MANDORLO & CASACCIA (Bibbona)*`,
+          `• *Cosa:* ${rep.category} (${rep.severity.toUpperCase()})`,
+          `• *Dove:* ${rep.originLabel}`,
+          `• *Orario:* ${rep.time}`
+        ];
+        if (rep.directionLabel) lines.push(`• *Direzione:* ${rep.directionLabel} (${rep.directionDeg}°)`);
+        if (rep.plate) lines.push(`• *Dettagli:* ${rep.plate}`);
+        if (rep.notes) lines.push(`• *Note:* ${rep.notes}`);
+        lines.push(`• *Posizione mappa:* ${mapsLink}`);
+        openWhatsAppWithText(lines.join("\n"));
+      };
+
+      document.getElementById("uxBtnShareAlarmWa").addEventListener("click", () => {
+        const msg = [
+          `*ALLARME PERIMETRO ATTIVO — MANDORLO & CASACCIA (Bibbona)*`,
+          state.alarmMessage || "Segnalata criticità immediata sul perimetro condominiale.",
+          `Verificare subito porte/cancelli e contattare il 112 se necessario.`
+        ].join("\n");
+        openWhatsAppWithText(msg);
+      });
+
+      // 6. Copia indirizzo e coordinate per lettura telefonica al 112
+      document.getElementById("uxBtnCopyAddress").addEventListener("click", () => {
+        const txt = document.getElementById("uxAddressCardText").textContent;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(() => showToast("Indirizzo e GPS copiati"));
+        }
+      });
+
+      // 7. Checklist Giro Serale Custodi & Vicinato
+      const CHECKLIST_ITEMS = [
+        { key: "gateMandorlo", label: "Cancello e accesso Via del Mandorlo / Poggiali controllati" },
+        { key: "lightsBelvedere", label: "Illuminazione esterna Piazza Belvedere e viali accesa" },
+        { key: "pathCasaccia", label: "Vialetto Via della Casaccia / Blocco Nord verificato" },
+        { key: "emptyHousesChecked", label: "Controllo esterno abitazioni in assenza effettuato" }
+      ];
+
+      function renderPatrolChecklist() {
+        const container = document.getElementById("uxPatrolChecklist");
+        const statusEl = document.getElementById("uxChecklistStatus");
+        if (!container) return;
+
+        const doneCount = CHECKLIST_ITEMS.filter((i) => uxPrefs.checklist[i.key]).length;
+        statusEl.textContent = uxPrefs.lastCheckTime
+          ? `Completati ${doneCount}/${CHECKLIST_ITEMS.length} · Ultimo aggiornamento ore ${uxPrefs.lastCheckTime}`
+          : `Completati ${doneCount}/${CHECKLIST_ITEMS.length} · Tocca per spuntare`;
+
+        container.innerHTML = CHECKLIST_ITEMS.map((item) => {
+          const checked = Boolean(uxPrefs.checklist[item.key]);
+          return `
+            <label class="ux-checklist-item ${checked ? "checked" : ""}">
+              <input type="checkbox" data-check-key="${item.key}" ${checked ? "checked" : ""} />
+              <span>${escapeHTML(item.label)}</span>
+            </label>
+          `;
+        }).join("");
+
+        container.querySelectorAll("input[type='checkbox']").forEach((cb) => {
+          cb.addEventListener("change", () => {
+            const k = cb.getAttribute("data-check-key");
+            uxPrefs.checklist[k] = cb.checked;
+            uxPrefs.lastCheckTime = new Date().toTimeString().slice(0, 5);
+            saveUxPrefs();
+            renderPatrolChecklist();
+          });
+        });
+      }
+
+      document.getElementById("uxBtnResetChecklist").addEventListener("click", () => {
+        CHECKLIST_ITEMS.forEach((i) => (uxPrefs.checklist[i.key] = false));
+        uxPrefs.lastCheckTime = "";
+        saveUxPrefs();
+        renderPatrolChecklist();
+        showToast("Checklist giro serale azzerata");
+      });
+
+      // 8. Sincronizzazione Barra Stato in 3 Secondi, pulsanti WhatsApp nelle card e Bottom Nav Mobile
+      function refreshUxDynamicUI() {
+        const now = Date.now();
+        const activeReps = state.reports.filter((r) => !r.expiresAt || r.expiresAt > now);
+        const _d = new Date();
+      const _pad = (n) => String(n).padStart(2, "0");
+      const nowIso = `${_d.getFullYear()}-${_pad(_d.getMonth() + 1)}-${_pad(_d.getDate())}T${_pad(_d.getHours())}:${_pad(_d.getMinutes())}`;
+        const activeAbs = state.absences.filter((a) => !a.to || a.to >= nowIso);
+
+        document.getElementById("uxKpiActiveReports").textContent = String(activeReps.length);
+        document.getElementById("uxKpiActiveAbsences").textContent = String(activeAbs.length);
+
+        const iconEl = document.getElementById("uxHeroStatusIcon");
+        const titleEl = document.getElementById("uxHeroStatusTitle");
+        const subEl = document.getElementById("uxHeroStatusSub");
+
+        const mLvl = computeSectorAlertLevel("MANDORLO");
+        const cLvl = computeSectorAlertLevel("CASACCIA");
+
+        if (state.alarmActive || mLvl === "danger" || cLvl === "danger") {
+          iconEl.className = "ux-status-icon danger";
+          iconEl.textContent = "!";
+          titleEl.textContent = "ALLERTA ATTIVA — Prestare Massima Attenzione";
+          subEl.textContent = state.alarmActive
+            ? state.alarmMessage
+            : "È presente una segnalazione critica attiva. Verifica sulla mappa e contatta il 112 se necessario.";
+        } else if (mLvl === "warn" || cLvl === "warn" || activeReps.length > 0) {
+          iconEl.className = "ux-status-icon warn";
+          iconEl.textContent = "👁";
+          titleEl.textContent = `${activeReps.length} Segnalazione/i in Corso di Monitoraggio`;
+          subEl.textContent = "Controlla i dettagli nella lista qui sotto o sulla mappa perimetrale.";
+        } else {
+          iconEl.className = "ux-status-icon";
+          iconEl.textContent = "OK";
+          titleEl.textContent = "Situazione Tranquilla nei Due Complessi";
+          subEl.textContent = "Nessuna criticità attiva tra Via del Mandorlo / Belvedere e Via della Casaccia.";
+        }
+
+        // Aggiunge in modo non distruttivo il pulsante "Invia su WhatsApp" alle card segnalazione renderizzate
+        document.querySelectorAll("#reportList .report-item").forEach((cardEl) => {
+          const actionsEl = cardEl.querySelector(".report-actions");
+          if (!actionsEl || actionsEl.querySelector(".ux-wa-btn")) return;
+          const focusBtn = actionsEl.querySelector("button[onclick^='focusReport']");
+          if (!focusBtn) return;
+          const match = focusBtn.getAttribute("onclick").match(/focusReport\('([^']+)'/);
+          if (!match) return;
+          const repId = match[1];
+          const waBtn = document.createElement("button");
+          waBtn.type = "button";
+          waBtn.className = "ux-wa-btn";
+          waBtn.textContent = "Invia su WhatsApp";
+          waBtn.addEventListener("click", () => window.uxShareReportWhatsApp(repId));
+          actionsEl.insertBefore(waBtn, actionsEl.firstChild);
+        });
+
+        // Sincronizza la visibilità tab Admin nella bottom nav mobile
+        const mobileNav = document.getElementById("uxMobileBottomNav");
+        const mobileAdminBtn = document.getElementById("uxMobileAdminBtn");
+        if (currentSession && currentSession.role === "GESTORE") {
+          mobileAdminBtn.classList.remove("app-hidden");
+          mobileNav.classList.add("has-admin");
+        } else {
+          mobileAdminBtn.classList.add("app-hidden");
+          mobileNav.classList.remove("has-admin");
+        }
+      }
+
+      // Collega la barra di navigazione mobile alle tab esistenti
+      document.querySelectorAll("#uxMobileBottomNav .ux-mnav-btn").forEach((mBtn) => {
+        mBtn.addEventListener("click", () => {
+          const targetTab = mBtn.getAttribute("data-ux-tab");
+          switchTab(targetTab);
+          document.querySelectorAll("#uxMobileBottomNav .ux-mnav-btn").forEach((b) => {
+            b.classList.toggle("active", b.getAttribute("data-ux-tab") === targetTab);
+          });
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      });
+
+      document.querySelectorAll(".tab-btn").forEach((tBtn) => {
+        tBtn.addEventListener("click", () => {
+          const targetTab = tBtn.getAttribute("data-tab");
+          document.querySelectorAll("#uxMobileBottomNav .ux-mnav-btn").forEach((b) => {
+            b.classList.toggle("active", b.getAttribute("data-ux-tab") === targetTab);
+          });
+        });
+      });
+
+      // Osserva aggiornamenti DOM su reportList e alarmBanner per mantenere sempre allineati i nuovi indicatori UX
+      const observer = new MutationObserver(() => {
+        refreshUxDynamicUI();
+      });
+      const reportListNode = document.getElementById("reportList");
+      const alarmBannerNode = document.getElementById("alarmBanner");
+      const headerUserNode = document.getElementById("headerUsername");
+      if (reportListNode) observer.observe(reportListNode, { childList: true });
+      if (alarmBannerNode) observer.observe(alarmBannerNode, { attributes: true, attributeFilter: ["class"] });
+      if (headerUserNode) observer.observe(headerUserNode, { childList: true, characterData: true, subtree: true });
+
+      renderPatrolChecklist();
+      refreshUxDynamicUI();
+    })();
+  </script>
+
+</body>
+</html>
